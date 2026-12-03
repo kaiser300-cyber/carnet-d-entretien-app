@@ -1,0 +1,1762 @@
+<!doctype html><html><head><meta charset=utf8><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B1F2A"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Carnet Auto"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Carnet Auto</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: a workshop logbook on a phone. Sticky vehicle header, one scrolling column, bottom tab bar.
+   The odometer is drawn as mechanical digit tiles; the plate chip echoes a number plate. */
+:root{
+  --bg:#EDF0F1; --surface:#FFFFFF; --surface2:#E3E8EA; --ink:#13212A; --muted:#58696F; --line:#D2D9DC;
+  --accent:#0E5A6B; --accent-ink:#FFFFFF; --accent-soft:#D6E8EC;
+  --ok:#2B7A4B; --ok-bg:#DDEFE3; --warn:#9A6408; --warn-bg:#F6E8C8; --bad:#B0342B; --bad-bg:#F5DAD6;
+  --odo-bg:#13212A; --odo-fg:#F1F5F6; --plate-bg:#F6F1D6; --plate-ink:#1B2A33; --plate-edge:#1B2A33;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif; --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1519; --surface:#152028; --surface2:#1D2B34; --ink:#E7EEF0; --muted:#92A4AB; --line:#27373F;
+  --accent:#5FB8CB; --accent-ink:#06222A; --accent-soft:#17323B;
+  --ok:#6CCB8F; --ok-bg:#16301F; --warn:#E3B04F; --warn-bg:#352A10; --bad:#F08B80; --bad-bg:#3A1B18;
+  --odo-bg:#050A0D; --odo-fg:#E7EEF0; --plate-bg:#E9E3BD; --plate-ink:#1B2A33; --plate-edge:#0D1519; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1519; --surface:#152028; --surface2:#1D2B34; --ink:#E7EEF0; --muted:#92A4AB; --line:#27373F;
+  --accent:#5FB8CB; --accent-ink:#06222A; --accent-soft:#17323B;
+  --ok:#6CCB8F; --ok-bg:#16301F; --warn:#E3B04F; --warn-bg:#352A10; --bad:#F08B80; --bad-bg:#3A1B18;
+  --odo-bg:#050A0D; --odo-fg:#E7EEF0; --plate-bg:#E9E3BD; --plate-ink:#1B2A33; --plate-edge:#0D1519; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 104px;min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;text-wrap:balance}
+.wrap{max-width:760px;margin:0 auto}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font:700 1.35rem/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+.brand small{display:block;font:500 .66rem/1.2 var(--body);letter-spacing:.08em;color:var(--muted);margin-top:3px;text-transform:none}
+.vchip{display:flex;align-items:center;gap:8px;max-width:62%;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.vchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.vchip svg{flex:none}
+
+main{padding-top:18px;display:grid;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.card h2{font:600 1.05rem/1.2 var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.small{font-size:.82rem}
+.num{font-variant-numeric:tabular-nums}
+
+/* hero */
+.hero{display:grid;gap:14px}
+.vname{font:700 1.9rem/1.05 var(--display);letter-spacing:.01em}
+.plate{display:inline-block;background:var(--plate-bg);color:var(--plate-ink);border:2px solid var(--plate-edge);border-radius:5px;padding:2px 10px;font:600 .95rem/1.3 var(--display);letter-spacing:.14em;text-transform:uppercase}
+.odo{display:inline-flex;gap:3px;align-items:center}
+.odo i{font:600 2.2rem/1 var(--display);font-style:normal;background:var(--odo-bg);color:var(--odo-fg);padding:8px 7px 6px;border-radius:4px;min-width:1.35ch;text-align:center;font-variant-numeric:tabular-nums}
+.odo b{font:600 1rem var(--display);letter-spacing:.1em;margin-left:8px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--surface2);border-radius:8px;padding:12px;min-width:0}
+.stat .k{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stat .v{font:600 1.5rem/1.2 var(--display);margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .s{font-size:.78rem;color:var(--muted);margin-top:2px}
+
+/* buttons */
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600;min-height:40px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.sm{padding:5px 10px;min-height:32px;font-size:.85rem}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.icon{background:none;border:0;cursor:pointer;padding:6px;font-size:1.1rem;line-height:1;color:var(--muted)}
+
+/* lists */
+.list{display:grid;gap:0}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line);align-items:center;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;width:100%;cursor:pointer}
+.item:first-child{border-top:0;padding-top:0}
+.item .t{font-weight:600;overflow-wrap:anywhere}
+.item .m{font-size:.84rem;color:var(--muted);grid-column:1}
+.item .r{grid-row:1/span 2;grid-column:2;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.pill{display:inline-block;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.soon{background:var(--warn-bg);color:var(--warn)}
+.pill.late{background:var(--bad-bg);color:var(--bad)} .pill.unknown{background:var(--surface2);color:var(--muted)}
+.bar{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:6px;grid-column:1/-1}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.bar.soon>i{background:var(--warn)} .bar.late>i{background:var(--bad)} .bar.ok>i{background:var(--ok)}
+.seg{display:inline-flex;background:var(--surface2);border-radius:8px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:6px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink)}
+.empty{padding:24px 8px;text-align:center;color:var(--muted)}
+.empty h2{font:700 1.5rem/1.15 var(--display);color:var(--ink);text-transform:none;letter-spacing:0;margin-bottom:6px}
+.banner{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.88rem;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.notice{background:var(--surface2);border-radius:8px;padding:12px;font-size:.88rem}
+
+/* charts */
+.months{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:150px}
+.months div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;min-width:0}
+.months i{display:block;width:100%;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}
+.months span{font-size:.72rem;color:var(--muted)} .months em{font-style:normal;font-size:.7rem;font-variant-numeric:tabular-nums}
+
+/* live */
+.live{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.live .stat .v.warn{color:var(--warn)} .live .stat .v.bad{color:var(--bad)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:8px}
+.dot.on{background:var(--ok)} .dot.wait{background:var(--warn)}
+.tires{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px}
+.tires .stat{text-align:center}
+.tires .ok .v{color:var(--ok)} .tires .soon .v{color:var(--warn)} .tires .late .v{color:var(--bad)}
+details summary{cursor:pointer;font-weight:600}
+details p{margin:8px 0 0}
+
+/* nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px))}
+nav.tabs .wrap{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:.72rem;font-weight:600;min-width:0}
+nav.tabs a svg{width:22px;height:22px}
+nav.tabs a[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(5,12,16,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet-panel{background:var(--surface);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+@media (min-width:640px){.sheet{align-items:center}.sheet-panel{border-radius:14px}}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheet-head h2{font:700 1.4rem/1.1 var(--display)}
+form{display:grid;gap:12px}
+.field{display:grid;gap:4px;min-width:0}
+.field label{font-size:.8rem;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:42px;width:100%;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:var(--bad);font-size:.85rem;min-height:1.2em}
+.sync{font-size:.74rem;color:var(--muted);text-align:center;margin-top:4px}
+.sugg{display:grid;margin-top:6px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sugg:empty{display:none}
+.sg{background:var(--surface);border:0;border-top:1px solid var(--line);padding:11px 12px;text-align:left;cursor:pointer;min-height:44px;font-weight:500}
+.sg:first-child{border-top:0}
+.sg:hover,.sg:focus-visible{background:var(--accent-soft)}
+.sg small{color:var(--muted);font-weight:400;display:block}
+.notice.ok{background:var(--ok-bg);color:var(--ok);margin-top:12px}
+.chosen{font:600 1.15rem/1.2 var(--display);letter-spacing:.03em;background:var(--accent-soft);color:var(--accent);padding:4px 12px;border-radius:6px}
+.parts{display:grid;gap:8px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,130px) 32px;gap:10px;align-items:center}
+.prow input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:40px;width:100%;min-width:0}
+.prow .pn{text-align:left;overflow-wrap:anywhere}
+.prow .pp,.prow.total strong{text-align:right}
+.prow.addrow{grid-template-columns:minmax(0,1fr) auto;margin-top:4px}
+.prow.total{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.prow.total strong{font:700 1.5rem/1.1 var(--display)}
+.notice.ok{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.inv{background:#fff;color:#14202a;border:1px solid #cfd6da;border-radius:6px;padding:18px;font-size:.88rem;display:grid;gap:14px}
+.inv-top,.inv-cols{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.inv-title{font:700 1.35rem/1.1 var(--display)}
+.inv-s,.inv-foot{font-size:.76rem;color:#58696f}
+.inv-k{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:#58696f}
+.inv table{width:100%;border-collapse:collapse}
+.inv th{text-align:left;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:#58696f;padding:6px 0;border-bottom:1px solid #cfd6da}
+.inv td{padding:7px 0;border-bottom:1px solid #e6eaec;overflow-wrap:anywhere}
+.inv .r{text-align:right;font-variant-numeric:tabular-nums}
+.inv tfoot td{font-weight:700;font-size:1rem;border-bottom:0;padding-top:10px}
+.greet{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 -2px}
+.greet b{display:block;font:700 1.35rem/1.15 var(--display);letter-spacing:.01em}
+.greet small{color:var(--muted);font-size:.8rem}
+.welcome{margin-top:18px}.welcome form{display:grid;gap:12px}
+.inv-sign{display:flex;justify-content:space-between;gap:16px;margin-top:22px;font-size:.78rem;color:#58696f}.inv-sign div{flex:0 1 46%;min-height:64px;border-bottom:1px solid #9aa7ad}.inv-sign div:last-child{text-align:right}
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer}
+#splash small{font:600 clamp(2.2rem,10vw,3.6rem)/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+#splash b{font:700 clamp(1.8rem,8vw,3rem)/1.1 var(--display);margin-top:12px;overflow-wrap:anywhere}
+#splash.out{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){#splash{transition:opacity .6s ease}#splash small,#splash b{animation:spin-in .8s ease both}#splash b{animation-delay:.25s}}
+@keyframes spin-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){.bar>i{transition:width .4s ease}}
+/* ===== Relooking : tableau de bord sportif, orange et bleu nuit ===== */
+:root{--bg:#F2F4F7;--accent:#D9480F;--accent-ink:#fff;--accent-soft:#FDE6D9;--amber:#FFB347;--navy:#0B1F2A;--shadow:0 6px 22px rgba(11,31,42,.09)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--accent:#FF8A4C;--accent-ink:#2A1004;--accent-soft:#3A2214;--shadow:0 6px 22px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--accent:#FF8A4C;--accent-ink:#2A1004;--accent-soft:#3A2214;--shadow:0 6px 22px rgba(0,0,0,.35)}
+body{background:radial-gradient(900px 300px at 50% -80px,var(--accent-soft),transparent 70%),var(--bg)}
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:0;box-shadow:0 1px 0 var(--line)}
+.brand{background:linear-gradient(90deg,var(--ink),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;font-size:1.5rem}
+.brand small{-webkit-text-fill-color:var(--muted)}
+.vchip{border-radius:99px;box-shadow:var(--shadow);border-color:transparent}
+.card{border:0;border-radius:18px;box-shadow:var(--shadow);padding:18px}
+.card h2{color:var(--ink);display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:4px;height:1em;border-radius:2px;background:var(--accent);flex:none}
+.card.empty h2::before,.sheet-head h2::before{display:none}
+.hero{background:linear-gradient(145deg,#0B1F2A 0%,#0E4A5A 65%,#14707F 100%);color:#F1F5F6;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,179,71,.28),transparent 70%);pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero .muted{color:#A9C3CB}
+.vname{font-size:2.1rem;letter-spacing:.02em}
+.odo i{background:linear-gradient(#000,#1b2a33 55%,#000);color:var(--amber);text-shadow:0 0 12px rgba(255,170,70,.65);border:1px solid #2c3d47;border-radius:6px}
+.odo b{color:#A9C3CB}
+.stat{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);border-left:4px solid var(--accent)}
+.stat:nth-child(2){border-left-color:#14707F}.stat:nth-child(3){border-left-color:var(--amber)}
+.stat .v{font-size:1.7rem}
+.btn{border-radius:12px;border-color:var(--line)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 70%,#FFB347));border:0;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 40%,transparent)}
+.btn.primary:active{transform:translateY(1px)}
+.item{transition:background .15s}
+.item:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.bar{height:7px;border-radius:4px}.bar>i{background:linear-gradient(90deg,#14707F,var(--accent))}
+.bar.ok>i{background:linear-gradient(90deg,#2B7A4B,#4FB57A)}.bar.soon>i{background:linear-gradient(90deg,#C98A12,var(--amber))}.bar.late>i{background:linear-gradient(90deg,#B0342B,#E55B4F)}
+.pill{padding:3px 10px}
+nav.tabs{margin:0 10px 8px;left:0;right:0;border:0;border-radius:22px;box-shadow:0 8px 28px rgba(11,31,42,.22);bottom:env(safe-area-inset-bottom,0px);padding:6px}
+nav.tabs a{border-radius:16px;transition:background .15s,color .15s}
+nav.tabs a[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.seg{border-radius:99px}.seg button{border-radius:99px}
+.sheet-panel{border-radius:22px 22px 0 0}
+.months i{background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 45%,#14707F));border-radius:6px 6px 0 0}
+.field input,.field select,.field textarea{border-radius:12px}
+.plate{box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#splash{background:linear-gradient(160deg,#0B1F2A,#0E5A6B)}#splash small{color:var(--amber)}#splash b{color:#fff}
+/* ===== Thèmes : orange (défaut), rouge & blanc, rouge & noir, noir & doré ===== */
+:root{--h1:#0B1F2A;--h2:#0E4A5A;--h3:#14707F;--c2:#14707F;--c3:#FFB347;--glow:rgba(255,170,70,.65);--hm:#A9C3CB;--a2:color-mix(in srgb,var(--accent) 70%,#FFB347)}
+.hero{background:linear-gradient(145deg,var(--h1) 0%,var(--h2) 65%,var(--h3) 100%)}
+.hero::after{background:radial-gradient(circle,var(--glow),transparent 70%);opacity:.45}
+.hero .muted,.odo b{color:var(--hm)}
+.odo i{text-shadow:0 0 12px var(--glow)}
+.stat:nth-child(2){border-left-color:var(--c2)}.stat:nth-child(3){border-left-color:var(--c3)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--a2))}
+.bar>i{background:linear-gradient(90deg,var(--c2),var(--accent))}
+.months i{background:linear-gradient(180deg,var(--accent),var(--c2))}
+#splash{background:linear-gradient(160deg,var(--h1),var(--h3))}
+html:root[data-palette="rouge-blanc"]{--bg:#FAF6F6;--surface:#FFFFFF;--surface2:#F5EAEB;--ink:#1C1214;--muted:#6B5A5D;--line:#E9DCDE;--accent:#C8102E;--accent-ink:#FFFFFF;--accent-soft:#FBE3E6;--a2:#E8445B;--amber:#FFFFFF;--h1:#6E0818;--h2:#B30F2B;--h3:#E0243F;--c2:#1C1214;--c3:#E58A94;--glow:rgba(255,255,255,.6);--hm:#FFD3D8;--ok:#2B7A4B;--ok-bg:#DDEFE3;--warn:#9A6408;--warn-bg:#F6E8C8;--bad:#8F1D14;--bad-bg:#F5DAD6;--odo-bg:#1C1214;--odo-fg:#F1F5F6;--plate-bg:#F6F1D6;--plate-ink:#1B2A33;--plate-edge:#1B2A33;--shadow:0 6px 22px rgba(110,8,24,.12);color-scheme:light}
+html:root[data-palette="rouge-noir"]{--bg:#09090A;--surface:#161617;--surface2:#222224;--ink:#F4F0F0;--muted:#A39C9E;--line:#2D2D30;--accent:#E5173A;--accent-ink:#FFFFFF;--accent-soft:#3A1018;--a2:#FF4D5E;--amber:#FF8A96;--h1:#000000;--h2:#3A0A12;--h3:#8E0F24;--c2:#6E6E73;--c3:#FF6B7A;--glow:rgba(255,60,80,.7);--hm:#C9B5B8}
+html:root[data-palette="noir-dore"]{--bg:#0B0A08;--surface:#171512;--surface2:#231F19;--ink:#F5EFDD;--muted:#A99F88;--line:#2F2A21;--accent:#D4AF37;--accent-ink:#1A1405;--accent-soft:#2E2610;--a2:#F5D77A;--amber:#F5D77A;--h1:#000000;--h2:#1B1608;--h3:#3F3110;--c2:#8A7424;--c3:#F5D77A;--glow:rgba(245,200,80,.7);--hm:#CDBF99}
+html:root[data-palette="rouge-noir"],html:root[data-palette="noir-dore"]{--ok:#6CCB8F;--ok-bg:#16301F;--warn:#E3B04F;--warn-bg:#352A10;--bad:#F08B80;--bad-bg:#3A1B18;--odo-bg:#000;--odo-fg:#FFFFFF;--plate-bg:#E9E3BD;--plate-ink:#1B2A33;--plate-edge:#000;--shadow:0 6px 22px rgba(0,0,0,.5);color-scheme:dark}
+</style>
+
+<div class="top"><div class="wrap">
+  <div class="brand">Carnet Auto<small id="sync">Chargement…</small></div>
+  <button class="vchip" data-act="vehicles" id="vchip" aria-label="Changer de véhicule"><span id="vchip-name">Aucun véhicule</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</div></div>
+
+<div class="wrap"><main id="view"></main></div>
+
+<nav class="tabs" aria-label="Sections"><div class="wrap">
+  <a href="#tableau" data-tab="tableau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>Tableau</a>
+  <a href="#entretiens" data-tab="entretiens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2-2z"/></svg>Entretiens</a>
+  <a href="#depenses" data-tab="depenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>Dépenses</a>
+  <a href="#obd" data-tab="obd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l10 8-5 4V4l5 4L7 16"/></svg>Voiture</a>
+  <a href="#plus" data-tab="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Plus</a>
+</div></nav>
+
+<div class="sheet" id="sheet" hidden><div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="sheet-head"><h2 id="sheet-title"></h2><button class="icon" data-act="close" aria-label="Fermer">✕</button></div>
+  <div id="sheet-body"></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+const pad = n => String(n).padStart(2, "0");
+const todayISO = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+const toDate = iso => new Date(iso + "T00:00:00");
+const nf = new Intl.NumberFormat("fr-FR");
+const fmtKm = n => nf.format(Math.round(n)) + " km";
+const fmtDate = iso => iso ? toDate(iso).toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"}) : "—";
+const money = n => nf.format(Math.round(n || 0)) + " " + (state.currency || "DA");
+const addMonths = (iso, m) => { const d = toDate(iso); d.setMonth(d.getMonth() + m); return d; };
+const daysUntil = d => { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((d - t) / 864e5); };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+/* ---------- data ---------- */
+const KEY = "carnet-auto-v1";
+const TABS = ["tableau", "entretiens", "depenses", "obd", "plus"];
+const DEFAULT_PLAN = [
+  {type: "Vidange moteur", km: 10000, months: 12},
+  {type: "Filtre à air", km: 20000, months: 24},
+  {type: "Filtre d'habitacle", km: 15000, months: 12},
+  {type: "Permutation des pneus", km: 10000, months: 0},
+  {type: "Plaquettes de frein", km: 30000, months: 0},
+  {type: "Liquide de frein", km: 0, months: 24},
+  {type: "Batterie", km: 0, months: 48},
+  {type: "Courroie de distribution", km: 100000, months: 60},
+  {type: "Contrôle technique", km: 0, months: 12},
+  {type: "Assurance", km: 0, months: 12}
+];
+const OIL = "Vidange moteur";
+const CATS = ["Carburant", "Entretien", "Réparation", "Pneus", "Assurance", "Péage et parking", "Autre"];
+
+function blank() { return {v: 1, updatedAt: 0, currency: "DA", activeId: null, vehicles: [], services: [], expenses: [], demo: false, owner: null, docs: [], notif: false, lastNotif: ""}; }
+function loadLocal() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.vehicles)) return Object.assign(blank(), s); } catch (e) {}
+  return blank();
+}
+let state = loadLocal();
+let tab = "tableau", sub = "historique", syncState = "init";
+
+const activeV = () => state.vehicles.find(v => v.id === state.activeId) || state.vehicles[0] || null;
+const svcOf = vid => state.services.filter(s => s.vid === vid);
+const lastService = (vid, type) => svcOf(vid).filter(s => s.type.toLowerCase() === type.toLowerCase())
+  .sort((a, b) => (b.date + (b.km || 0)).localeCompare(a.date + (a.km || 0)) || (b.km || 0) - (a.km || 0))[0] || null;
+
+function save() {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  queueDb();
+}
+function setOdo(v, km, src) {
+  v.odo = km; v.odoDate = todayISO();
+  v.odoLog = (v.odoLog || []).concat([{date: todayISO(), km: km, src: src || "manuel"}]).slice(-100);
+}
+
+/* ---------- account sync (db), optional ---------- */
+let dbDoc = null, dbTimer = null, dbBusy = false, dbDirty = false;
+function setSync(s) {
+  syncState = s;
+  const t = {ok: "Enregistré sur votre compte", local: "Enregistré sur cet appareil", error: "Compte injoignable, copie locale conservée", init: "Chargement…"}[s];
+  const el = $("#sync"); if (el) el.textContent = t;
+}
+function queueDb() {
+  if (!dbDoc) return;
+  dbDirty = true; clearTimeout(dbTimer); dbTimer = setTimeout(flushDb, 900);
+}
+async function flushDb() {
+  if (!dbDoc || !dbDirty) return;
+  if (dbBusy) { dbTimer = setTimeout(flushDb, 500); return; }
+  dbBusy = true; dbDirty = false;
+  try { await dbDoc.set(JSON.parse(JSON.stringify(state))); setSync("ok"); } catch (e) { setSync("error"); }
+  dbBusy = false;
+  if (dbDirty) queueDb();
+}
+async function initDb() {
+  try {
+    if (!window.claude || !window.claude.use) return setSync("local");
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if (!db || !user) return setSync("local");
+    const id = await user.id();
+    if (!id) return setSync("local");
+    dbDoc = db.doc("data/users/" + id + "/carnet");
+    const snap = await dbDoc.get();
+    if (snap.exists) {
+      const d = snap.data() || {};
+      if ((d.updatedAt || 0) > (state.updatedAt || 0)) {
+        state = Object.assign(blank(), JSON.parse(JSON.stringify(d)));
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+        render();
+      } else if ((state.updatedAt || 0) > (d.updatedAt || 0)) { queueDb(); }
+    } else if (state.vehicles.length) { queueDb(); }
+    setSync("ok");
+  } catch (e) { setSync("local"); }
+}
+
+/* ---------- maintenance logic ---------- */
+function planStatus(v, item) {
+  const last = lastService(v.id, item.type);
+  if (!last) return {state: "unknown", rank: 5, last: null};
+  const ik = last.nextKm > 0 ? last.nextKm : item.km;
+  let remKm = null, remDays = null, p = 0;
+  if (ik > 0 && last.km != null) { remKm = last.km + ik - v.odo; p = Math.max(p, (v.odo - last.km) / ik); }
+  if (item.months > 0) { remDays = daysUntil(addMonths(last.date, item.months)); p = Math.max(p, 1 - remDays / (item.months * 30.44)); }
+  if (remKm === null && remDays === null) return {state: "unknown", rank: 5, last};
+  let st = "ok";
+  if ((remKm !== null && remKm < 0) || (remDays !== null && remDays < 0)) st = "late";
+  else if ((remKm !== null && remKm <= Math.min(1500, ik * 0.1)) || (remDays !== null && remDays <= 30)) st = "soon";
+  return {state: st, rank: st === "late" ? 0 : st === "soon" ? 1 : 2, last, remKm, remDays, p: clamp(p, 0, 1)};
+}
+function dueText(s) {
+  const parts = [];
+  if (s.remKm != null) parts.push(s.remKm >= 0 ? "dans " + fmtKm(s.remKm) : "dépassé de " + fmtKm(-s.remKm));
+  if (s.remDays != null) {
+    if (s.remDays < 0) parts.push("dépassé de " + (-s.remDays) + " j");
+    else parts.push(s.remDays > 60 ? "dans " + Math.round(s.remDays / 30.44) + " mois" : "dans " + s.remDays + " j");
+  }
+  return parts.join(" · ");
+}
+const PILL = {ok: "À jour", soon: "Bientôt", late: "En retard", unknown: "À renseigner"};
+function planRows(v) {
+  return (v.plan || []).map((it, i) => ({it, i, s: planStatus(v, it)}))
+    .sort((a, b) => a.s.rank - b.s.rank || (b.s.p || 0) - (a.s.p || 0));
+}
+function planRowHtml(r, v, clickAct) {
+  const s = r.s;
+  const meta = s.state === "unknown" ? "Pas encore d'historique pour cette opération" : "Dernière fois le " + fmtDate(s.last.date) + (s.last.km != null ? " à " + fmtKm(s.last.km) : "") + " · " + dueText(s);
+  return `<button class="item" data-act="${clickAct}" data-i="${r.i}">
+    <span class="t">${esc(r.it.type)}</span><span class="r"><span class="pill ${s.state}">${PILL[s.state]}</span></span>
+    <span class="m">${esc(meta)}</span>
+    ${s.state === "unknown" ? "" : `<span class="bar ${s.state}"><i style="width:${Math.round(s.p * 100)}%"></i></span>`}
+  </button>`;
+}
+
+function allEntries(vid) {
+  const a = svcOf(vid).map(s => ({date: s.date, cat: "Entretien", amount: +s.cost || 0, note: s.type, src: "service", id: s.id}));
+  const b = state.expenses.filter(e => e.vid === vid).map(e => ({date: e.date, cat: e.cat, amount: +e.amount || 0, note: e.note || "", src: "expense", id: e.id}));
+  return a.concat(b).sort((x, y) => y.date.localeCompare(x.date));
+}
+
+/* ---------- rendering ---------- */
+function odoHtml(km) {
+  const s = String(Math.max(0, Math.round(km))).padStart(6, "0");
+  return `<span class="odo" role="img" aria-label="${esc(fmtKm(km))}">${[...s].map(c => `<i>${c}</i>`).join("")}<b>KM</b></span>`;
+}
+/* ---------- profil propriétaire ---------- */
+const CIV = ["M.", "Mme", "Mlle"];
+const capName = t => String(t || "").trim().toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+const ownerLabel = () => state.owner ? [state.owner.civ, String(state.owner.nom).trim().toUpperCase(), capName(state.owner.prenom)].filter(Boolean).join(" ") : "";
+function greetHtml() {
+  if (!state.owner) return "";
+  const h = new Date().getHours();
+  return `<div class="greet"><div><small>${h >= 18 || h < 5 ? "Bonsoir" : "Bonjour"}</small><b>${esc(ownerLabel())}</b></div><button class="btn sm" data-act="owner-edit">Mon profil</button></div>`;
+}
+function ownerFields(o) {
+  o = o || {};
+  return `<div class="field"><label for="f-civ">Civilité</label><select id="f-civ" name="civ">${CIV.map(c => `<option${c === o.civ ? " selected" : ""}>${c}</option>`).join("")}</select></div>
+    ${fld("Nom", "nom", o.nom || "", {attrs: 'required autocomplete="family-name"'})}${fld("Prénom", "prenom", o.prenom || "", {attrs: 'required autocomplete="given-name"'})}`;
+}
+function saveOwner(f) {
+  const nom = (f.nom || "").trim(), prenom = (f.prenom || "").trim();
+  if (!nom || !prenom) return "Indiquez votre nom et votre prénom.";
+  state.owner = {civ: f.civ || CIV[0], nom, prenom};
+  return "";
+}
+function ownerWelcome() {
+  return `<section class="card welcome"><h2>Bienvenue</h2><p class="muted" style="margin-top:0">Pour commencer, dites-nous qui vous êtes. Votre nom apparaîtra sur vos récapitulatifs d'entretien.</p>
+    <form id="owner-form">${ownerFields()}<div class="err" id="form-err" role="alert"></div><div class="btns"><button class="btn primary" type="submit">Continuer</button></div></form></section>`;
+}
+function ownerSheet() { openSheet("Mon profil", `<form>${ownerFields(state.owner)}${formEnd('<button class="btn danger" type="button" data-act="del-owner">Supprimer mon profil</button>')}</form><p class="muted small" style="margin:12px 0 0">Supprimer le profil efface votre nom. Vos véhicules, entretiens et dépenses sont conservés ; il vous sera redemandé à la prochaine ouverture.</p>`, f => saveOwner(f)); }
+
+function emptyState() {
+  return `<section class="card empty"><h2>Votre carnet d'entretien</h2>
+    <p>Suivez la vidange, les pneus, les rappels et les dépenses de chaque véhicule, et connectez un adaptateur OBD pour lire le kilométrage.</p>
+    <div class="btns" style="justify-content:center;margin-top:14px">
+      <button class="btn primary" data-act="add-vehicle">Ajouter mon véhicule</button>
+      <button class="btn" data-act="demo">Voir un exemple</button></div></section>`;
+}
+function demoBanner() {
+  return state.demo ? `<div class="banner"><span>Données d'exemple : rien ici ne vous appartient.</span><button class="btn sm" data-act="wipe">Effacer l'exemple</button></div>` : "";
+}
+
+function viewTableau() {
+  const v = activeV(); const g = greetHtml(); if (!v) return g + emptyState();
+  const oil = lastService(v.id, OIL);
+  const oilItem = (v.plan || []).find(p => p.type === OIL);
+  const oilStat = oil && oil.km != null ? v.odo - oil.km : null;
+  const rows = planRows(v);
+  const urgent = rows.filter(r => r.s.state === "late" || r.s.state === "soon");
+  const shown = (urgent.length ? urgent : rows.filter(r => r.s.state === "ok")).slice(0, 5);
+  const yearAgo = new Date(); yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+  const y = allEntries(v.id).filter(e => toDate(e.date) >= yearAgo).reduce((t, e) => t + e.amount, 0);
+  const sess = v.lastSession;
+  return `${g}${demoBanner()}
+  <section class="card hero">
+    <div class="row"><div><h1 class="vname">${esc(v.name)}</h1><div class="muted small">${[v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).map(esc).join(" · ")}</div></div>
+      ${v.plate ? `<span class="plate">${esc(v.plate)}</span>` : ""}</div>
+    <div>${odoHtml(v.odo)}<div class="muted small" style="margin-top:6px">Relevé du ${fmtDate(v.odoDate)}</div></div>
+    <div class="btns"><button class="btn primary" data-act="odo">Mettre à jour le kilométrage</button></div>
+  </section>
+  ${quickCard(v)}${duesCard(v)}
+  <section class="stats">
+    <div class="stat"><div class="k">Depuis la dernière vidange</div><div class="v">${oilStat != null ? fmtKm(oilStat) : "—"}</div>
+      <div class="s">${oilStat != null && (oil.nextKm || (oilItem && oilItem.km)) ? "sur " + fmtKm(oil.nextKm || oilItem.km) + " prévus" : "Ajoutez votre dernière vidange"}</div></div>
+    <div class="stat"><div class="k">Depuis la dernière connexion</div><div class="v">${sess ? fmtKm(Math.max(0, v.odo - sess.km)) : "—"}</div>
+      <div class="s">${sess ? "Connexion du " + fmtDate(sess.at.slice(0, 10)) : "Aucune connexion OBD"}</div></div>
+    <div class="stat"><div class="k">Dépenses sur 12 mois</div><div class="v">${money(y)}</div><div class="s">Entretiens inclus</div></div>
+  </section>
+  <section class="card"><div class="row"><h2 style="margin:0">${urgent.length ? "À prévoir" : "Prochaines échéances"}</h2><a class="small" href="#entretiens" data-act="goplan">Tout le planning</a></div>
+    <div class="list" style="margin-top:10px">${shown.length ? shown.map(r => planRowHtml(r, v, "plan-done")).join("") : `<div class="empty">Ajoutez un entretien pour voir les échéances.</div>`}</div></section>`;
+}
+
+function viewEntretiens() {
+  const v = activeV(); if (!v) return emptyState();
+  const seg = `<div class="row"><div class="seg" role="group" aria-label="Affichage">
+    <button data-act="sub" data-s="historique" aria-pressed="${sub === "historique"}">Historique</button>
+    <button data-act="sub" data-s="planning" aria-pressed="${sub === "planning"}">Planning</button></div>
+    <button class="btn primary" data-act="${sub === "historique" ? "add-service" : "plan-add"}">${sub === "historique" ? "Ajouter" : "Nouvelle opération"}</button></div>`;
+  let body;
+  if (sub === "historique") {
+    const list = svcOf(v.id).sort((a, b) => b.date.localeCompare(a.date) || (b.km || 0) - (a.km || 0));
+    body = list.length ? `<div class="list">${list.map(s => `<button class="item" data-act="edit-service" data-id="${s.id}">
+      <span class="t">${esc(s.type)}</span><span class="r">${s.cost ? money(s.cost) : ""}</span>
+      <span class="m">${fmtDate(s.date)}${s.km != null ? " · " + fmtKm(s.km) : ""}${s.garage ? " · " + esc(s.garage) : ""}${s.notes ? " · " + esc(s.notes) : ""}</span></button>`).join("")}</div>`
+      : `<div class="empty">Aucun entretien enregistré. Ajoutez le dernier que vous avez fait, même ancien.</div>`;
+  } else {
+    body = `<div class="list">${planRows(v).map(r => planRowHtml(r, v, "plan-done")).join("")}</div>
+      <p class="muted small" style="margin:12px 0 0">Touchez une opération pour la marquer comme faite. Les intervalles se règlent avec « Modifier l'intervalle ».</p>`;
+  }
+  return `${demoBanner()}<section class="card">${seg}<div style="margin-top:14px">${body}</div></section>`;
+}
+
+function viewDepenses() {
+  const v = activeV(); if (!v) return emptyState();
+  const es = allEntries(v.id);
+  const now = new Date(), months = [];
+  for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push({key: d.getFullYear() + "-" + pad(d.getMonth() + 1), label: d.toLocaleDateString("fr-FR", {month: "short"}), t: 0}); }
+  es.forEach(e => { const m = months.find(x => x.key === e.date.slice(0, 7)); if (m) m.t += e.amount; });
+  const max = Math.max(1, ...months.map(m => m.t));
+  const cur = months[5].t;
+  const byCat = {}; es.forEach(e => byCat[e.cat] = (byCat[e.cat] || 0) + e.amount);
+  const total = Object.values(byCat).reduce((a, b) => a + b, 0);
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  return `${demoBanner()}
+  <section class="stats"><div class="stat"><div class="k">Ce mois-ci</div><div class="v">${money(cur)}</div></div>
+    <div class="stat"><div class="k">Total enregistré</div><div class="v">${money(total)}</div><div class="s">${es.length} ligne${es.length > 1 ? "s" : ""}</div></div></section>
+  <section class="card"><h2>Six derniers mois</h2><div class="months">${months.map(m => `<div><em>${m.t ? nf.format(Math.round(m.t)) : ""}</em><i style="height:${Math.round(m.t / max * 100)}%"></i><span>${esc(m.label)}</span></div>`).join("")}</div></section>
+  <section class="card"><h2>Par catégorie</h2>${cats.length ? `<div class="list">${cats.map(c => `<div class="item" style="cursor:default"><span class="t">${esc(c[0])}</span><span class="r">${money(c[1])}</span>
+    <span class="bar"><i style="width:${Math.round(c[1] / total * 100)}%"></i></span></div>`).join("")}</div>` : `<div class="empty">Aucune dépense pour le moment.</div>`}</section>
+  <section class="card"><div class="row"><h2 style="margin:0">Détail</h2><button class="btn primary" data-act="add-expense">Ajouter une dépense</button></div>
+    <div class="list" style="margin-top:10px">${es.length ? es.map(e => e.src === "expense"
+      ? `<button class="item" data-act="edit-expense" data-id="${e.id}"><span class="t">${esc(e.cat)}</span><span class="r">${money(e.amount)}</span><span class="m">${fmtDate(e.date)}${e.note ? " · " + esc(e.note) : ""}</span></button>`
+      : `<div class="item" style="cursor:default"><span class="t">Entretien : ${esc(e.note)}</span><span class="r">${money(e.amount)}</span><span class="m">${fmtDate(e.date)} · saisi dans Entretiens</span></div>`).join("")
+      : `<div class="empty">Ajoutez le carburant, l'assurance ou une réparation.</div>`}</div></section>`;
+}
+
+function btSupported() { return typeof navigator !== "undefined" && !!navigator.bluetooth; }
+function tireHtml(v) {
+  const t = v.tires; const rec = {f: +v.psiF || 0, r: +v.psiR || 0};
+  const cell = (lab, val, ref) => {
+    if (val == null) return `<div class="stat"><div class="k">${lab}</div><div class="v">—</div></div>`;
+    const d = Math.abs(val - ref); const st = !ref ? "ok" : d <= 0.2 ? "ok" : d <= 0.5 ? "soon" : "late";
+    return `<div class="stat ${st}"><div class="k">${lab}</div><div class="v">${val.toFixed(1)} bar</div></div>`;
+  };
+  return `<div class="tires">${cell("Avant gauche", t && t.fl, rec.f)}${cell("Avant droit", t && t.fr, rec.f)}${cell("Arrière gauche", t && t.rl, rec.r)}${cell("Arrière droit", t && t.rr, rec.r)}</div>
+    <p class="muted small" style="margin:10px 0 0">${t ? "Relevé du " + fmtDate(t.date) + ". " : ""}Recommandé : ${rec.f || "?"} bar à l'avant, ${rec.r || "?"} bar à l'arrière.</p>`;
+}
+function viewObd() {
+  const v = activeV(); if (!v) return emptyState();
+  const live = OBD.running || OBD.connecting;
+  const sess = v.lastSession;
+  const supported = btSupported();
+  return `${demoBanner()}
+  <section class="card"><div class="row"><div><h2 style="margin-bottom:4px">Adaptateur OBD</h2>
+    <div id="obd-status"><span class="dot ${OBD.running ? "on" : OBD.connecting ? "wait" : ""}"></span>${esc(OBD.status)}</div></div>
+    ${live ? `<button class="btn danger" data-act="obd-stop">Déconnecter</button>` : `<button class="btn primary" data-act="obd-connect"${supported ? "" : " disabled"}>Connecter en Bluetooth</button>`}</div>
+    ${OBD.msg ? `<div class="notice" style="margin-top:12px" id="obd-msg">${OBD.msg}</div>` : `<div id="obd-msg"></div>`}
+    ${supported ? "" : `<div class="notice" style="margin-top:12px">Le Bluetooth n'est pas disponible dans ce navigateur ou dans cette page. Il faut Chrome ou Edge sur Android ou ordinateur, avec un adaptateur ELM327 Bluetooth Low Energy. En attendant, saisissez les relevés à la main.</div>`}
+  </section>
+  <section class="card"><h2>Kilométrage</h2><div id="obd-odo">${odoHtml(OBD.running ? OBD.curOdo() : v.odo)}</div>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><div class="k">Depuis la dernière connexion</div><div class="v" data-live="since">${OBD.sinceLast != null ? fmtKm(OBD.sinceLast) : sess ? fmtKm(Math.max(0, v.odo - sess.km)) : "—"}</div><div class="s">${sess ? "Dernière connexion le " + fmtDate(sess.at.slice(0, 10)) : "Première connexion à venir"}</div></div>
+      <div class="stat"><div class="k">Depuis la dernière vidange</div><div class="v" data-live="oil">${oilSince(v)}</div><div class="s">${lastService(v.id, OIL) ? "Vidange du " + fmtDate(lastService(v.id, OIL).date) : "Aucune vidange enregistrée"}</div></div>
+      <div class="stat"><div class="k">Cette session</div><div class="v" data-live="trip">${fmtKm(OBD.trip)}</div><div class="s">${OBD.hasOdo ? "Lu sur le compteur" : "Estimé avec la vitesse"}</div></div>
+    </div>
+    <div class="btns" style="margin-top:12px"><button class="btn" data-act="odo">Saisir le kilométrage à la main</button></div></section>
+  <section class="card"><h2>En direct</h2><div class="live">${LIVE.map(l => `<div class="stat"><div class="k">${l.label}</div><div class="v" data-live="${l.key}">${liveVal(l)}</div></div>`).join("")}</div>
+    <p class="muted small" style="margin:10px 0 0">Les valeurs qu'un véhicule ne communique pas restent à « — ».</p></section>
+  <section class="card"><div class="row"><h2 style="margin:0">Pression des pneus</h2><button class="btn sm" data-act="tires">Saisir un relevé</button></div>
+    <div style="margin-top:12px">${tireHtml(v)}</div>
+    <p class="muted small" style="margin:10px 0 0">La pression des pneus ne passe pas par le port OBD standard : elle se saisit ici. Les capteurs TPMS Bluetooth ne sont pas pris en charge.</p></section>
+  <section class="card"><details><summary>Quel adaptateur et quels véhicules ?</summary>
+    <p>Il faut un adaptateur ELM327 en Bluetooth Low Energy (souvent vendu « BLE » ou « 4.0 »), branché sur la prise OBD sous le tableau de bord. Les modèles Bluetooth classique et les iPhone ne fonctionnent pas avec le Bluetooth du navigateur.</p>
+    <p>Régime, vitesse, température du liquide et tension de batterie sont lus sur presque tous les véhicules depuis 2001 (essence) et 2004 (diesel). Le compteur kilométrique est fourni par certains véhicules récents seulement. À défaut, l'app additionne la distance parcourue pendant la connexion à partir de la vitesse et l'ajoute au dernier kilométrage connu.</p></details></section>`;
+}
+function oilSince(v) {
+  const o = lastService(v.id, OIL); if (!o || o.km == null) return "—";
+  return fmtKm(Math.max(0, (OBD.running ? OBD.curOdo() : v.odo) - o.km));
+}
+
+/* ---------- onglet Plus : échéances, rappels, carburant, documents, planning, export ---------- */
+const DUE_KEYS = [["assurance", "Assurance"], ["ct", "Contrôle technique"], ["vignette", "Vignette"]];
+const DOC_TYPES = ["Carte grise", "Assurance", "Permis de conduire", "Contrôle technique", "Facture", "Autre"];
+let plusMsg = "", pendingImport = null;
+const dueDays = n => n < 0 ? "dépassé de " + (-n) + " j" : n === 0 ? "aujourd'hui" : n > 60 ? "dans " + Math.round(n / 30.44) + " mois" : "dans " + n + " j";
+const dueList = v => DUE_KEYS.map(k => { const d = (v.dues || {})[k[0]]; return d ? {l: k[1], d, days: daysUntil(toDate(d))} : null; }).filter(Boolean).sort((a, b) => a.days - b.days);
+function duesCard(v) {
+  const L = dueList(v); if (!L.length) return "";
+  return `<section class="card"><h2>Échéances administratives</h2><div class="list">${L.map(x => `<div class="item" style="cursor:default"><span class="t">${esc(x.l)}</span><span class="r"><span class="pill ${x.days < 0 ? "late" : x.days <= 30 ? "soon" : "ok"}">${x.days < 0 ? "Dépassé" : x.days <= 30 ? "Bientôt" : "À jour"}</span></span><span class="m">${esc(fmtDate(x.d))} · ${dueDays(x.days)}</span></div>`).join("")}</div></section>`;
+}
+function remindItems(v) {
+  return dueList(v).filter(x => x.days <= 30).map(x => x.l + " : " + dueDays(x.days))
+    .concat(planRows(v).filter(r => r.s.state === "late" || r.s.state === "soon").map(r => r.it.type + " : " + dueText(r.s)));
+}
+async function notifOn() {
+  if (!("Notification" in window)) { plusMsg = "Les notifications ne sont pas disponibles ici. Utilisez l'export vers le calendrier."; render(); return; }
+  let perm = Notification.permission;
+  if (perm === "default") { try { perm = await Notification.requestPermission(); } catch (e) {} }
+  if (perm === "granted") { state.notif = true; save(); plusMsg = "Rappels activés : une notification s'affiche à l'ouverture de l'application quand une échéance approche."; }
+  else plusMsg = "Notifications refusées ou indisponibles. Utilisez l'export vers le calendrier.";
+  render();
+}
+function notifyDue() {
+  const v = activeV(); if (!v || !state.notif || !("Notification" in window) || Notification.permission !== "granted" || state.lastNotif === todayISO()) return;
+  const it = remindItems(v); if (!it.length) return;
+  const nt = "Carnet Auto · " + v.name, no = {body: it.slice(0, 3).join("\n"), icon: "icon-192.png"};
+  try { state.lastNotif = todayISO(); save(); if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(r => r.showNotification(nt, no)).catch(() => { try { new Notification(nt, no); } catch (e) {} }); else new Notification(nt, no); } catch (e) {}
+}
+function kmPerDay(v) {
+  const L = (v.odoLog || []).filter(x => x.km != null); if (L.length < 2) return null;
+  const a = L[Math.max(0, L.length - 30)], b = L[L.length - 1], days = (toDate(b.date) - toDate(a.date)) / 864e5, km = b.km - a.km;
+  return days >= 14 && km > 0 ? km / days : null;
+}
+function buildIcs(v) {
+  const ev = [], ymd = d => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()), esc2 = t => String(t).replace(/[\\;,]/g, m => "\\" + m);
+  const add = (title, iso) => {
+    if (!iso || daysUntil(toDate(iso)) < 0) return;
+    const d = toDate(iso), n = new Date(d.getTime() + 864e5), al = t => ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc2(title), "TRIGGER:" + t, "END:VALARM"];
+    ev.push(["BEGIN:VEVENT", "UID:" + uid() + "@carnet-auto", "DTSTAMP:" + todayISO().replace(/-/g, "") + "T000000Z", "DTSTART;VALUE=DATE:" + ymd(d), "DTEND;VALUE=DATE:" + ymd(n), "SUMMARY:" + esc2(title + " - " + v.name)].concat(al("-P7D"), al("-P1D"), ["END:VEVENT"]).join("\r\n"));
+  };
+  DUE_KEYS.forEach(k => add(k[1], (v.dues || {})[k[0]]));
+  const kpd = kmPerDay(v);
+  (v.plan || []).forEach(it => {
+    const st = planStatus(v, it); if (st.state === "unknown") return;
+    const c = []; if (st.remDays != null) c.push(st.remDays); if (st.remKm != null && st.remKm > 0 && kpd) c.push(Math.round(st.remKm / kpd));
+    if (!c.length) return;
+    const d = new Date(); d.setDate(d.getDate() + Math.min.apply(null, c)); add(it.type, d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()));
+  });
+  return ev.length ? "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Carnet Auto//FR\r\n" + ev.join("\r\n") + "\r\nEND:VCALENDAR\r\n" : "";
+}
+function exportIcs() {
+  const v = activeV(), t = v && buildIcs(v);
+  if (!t) { plusMsg = "Aucune échéance à venir à exporter. Renseignez les dates ci-dessus."; render(); return; }
+  saveFile("carnet-auto-echeances.ics", t, "text/calendar");
+}
+async function saveFile(name, data, mime) {
+  if (!dl) { plusMsg = "L'enregistrement de fichier n'est pas disponible ici. Ouvrez le carnet dans un navigateur."; render(); return; }
+  try { const r = await dl.save({filename: name, data: data instanceof Blob ? data : new Blob([data], {type: mime})}); plusMsg = r && r.status === "saved" ? "Fichier enregistré." : ""; }
+  catch (e) { plusMsg = dlErr(e); }
+  render();
+}
+function buildCsv(v) {
+  const q = x => '"' + String(x == null ? "" : x).replace(/"/g, '""') + '"';
+  const rows = svcOf(v.id).map(x => [x.date, "Entretien", x.type, x.km == null ? "" : x.km, x.cost || 0, [x.garage, x.notes].filter(Boolean).join(" · ")])
+    .concat(state.expenses.filter(e => e.vid === v.id).map(e => [e.date, "Dépense", e.cat, e.km == null ? "" : e.km, e.amount, [e.liters ? e.liters + " L" : "", e.note].filter(Boolean).join(" · ")]))
+    .sort((a, b) => String(a[0]).localeCompare(b[0]));
+  return "\ufeff" + [["Date", "Type", "Opération / catégorie", "Km", "Montant", "Garage / note"]].concat(rows).map(r => r.map(q).join(";")).join("\r\n");
+}
+function importFile(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result); if (!d || !Array.isArray(d.vehicles)) throw new Error("x");
+      pendingImport = d;
+      openSheet("Importer une sauvegarde", `<p style="margin:0 0 14px">Remplacer toutes les données actuelles par cette sauvegarde (${d.vehicles.length} véhicule${d.vehicles.length > 1 ? "s" : ""}) ?</p><div class="btns"><button class="btn primary" data-act="import-ok">Remplacer mes données</button><button class="btn" data-act="close">Annuler</button></div>`);
+    } catch (e) { plusMsg = "Ce fichier n'est pas une sauvegarde du carnet."; render(); }
+  };
+  r.readAsText(file);
+}
+/* carburant */
+function fuelStats(v) {
+  const f = state.expenses.filter(e => e.vid === v.id && e.cat === "Carburant" && e.liters > 0 && e.km != null).sort((a, b) => a.km - b.km);
+  const dist = f.length > 1 ? f[f.length - 1].km - f[0].km : 0;
+  if (dist <= 0) return {n: f.length};
+  let L = 0, c = 0; for (let i = 1; i < f.length; i++) { L += f[i].liters; c += f[i].amount; }
+  const d = f[f.length - 1].km - f[f.length - 2].km;
+  return {n: f.length, avg: L / dist * 100, last: d > 0 ? f[f.length - 1].liters / d * 100 : null, perKm: c / dist};
+}
+const nf2 = new Intl.NumberFormat("fr-FR", {maximumFractionDigits: 2});
+/* documents (photos stockées sur l'appareil) */
+const IDB = {
+  db: null,
+  open() { return new Promise((res, rej) => { if (this.db) return res(this.db); try { const r = indexedDB.open("carnet-docs", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => { this.db = r.result; res(r.result); }; r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); },
+  async run(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction("f", mode), rq = fn(t.objectStore("f")); t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); }); },
+  put(id, b) { return this.run("readwrite", s => s.put(b, id)); }, get(id) { return this.run("readonly", s => s.get(id)); }, del(id) { return this.run("readwrite", s => s.delete(id)); }
+};
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error("x")), "image/jpeg", 0.7); }; im.onerror = rej; im.src = r.result; };
+    r.onerror = rej; r.readAsDataURL(file);
+  });
+}
+function docSheet(sid) {
+  openSheet("Ajouter une photo", `<form>${fld("Type de document", "type", sid ? "Facture" : "Carte grise", {type: "select", options: DOC_TYPES})}
+    <div class="field"><label for="d-file">Photo ou image</label><input id="d-file" name="file" type="file" accept="image/*"></div>
+    <p class="muted small" style="margin:0">La photo est enregistrée sur cet appareil uniquement.</p>${formEnd()}</form>`, f => {
+    const file = $("#d-file").files[0]; if (!file) return "Choisissez une photo.";
+    const v = activeV(), id = uid(), type = f.type;
+    shrink(file).then(b => IDB.put(id, b)).then(() => { state.docs.push({id, vid: v.id, type, date: todayISO(), sid: sid || ""}); save(); plusMsg = "Photo enregistrée sur cet appareil."; render(); })
+      .catch(() => { plusMsg = "Impossible d'enregistrer la photo sur cet appareil."; render(); });
+    return "";
+  });
+}
+function docView(id) {
+  const d = state.docs.find(x => x.id === id); if (!d) return;
+  openSheet(d.type, `<img id="doc-img" alt="${esc(d.type)}" style="width:100%;border-radius:8px;min-height:60px;background:var(--surface2)"><div class="small muted" style="margin:8px 0">${esc(fmtDate(d.date))}</div><div class="btns"><button class="btn" data-act="close">Fermer</button><button class="btn danger" data-act="doc-del" data-id="${d.id}">Supprimer</button></div>`);
+  IDB.get(id).then(b => { if (!b) return; const r = new FileReader(); r.onload = () => { const im = $("#doc-img"); if (im) im.src = r.result; }; r.readAsDataURL(b); }).catch(() => {});
+}
+/* planning adapté au modèle (énergie, motorisation, boîte) */
+function planFor(fuel, engine, gearbox) {
+  let p = DEFAULT_PLAN.map(x => Object.assign({}, x));
+  const e = String(engine || "").toLowerCase();
+  const drop = t => { p = p.filter(x => x.type !== t); };
+  const set = (type, km, months) => { const x = p.find(i => i.type === type); if (x) { x.km = km; x.months = months; } else p.push({type, km, months}); };
+  if (fuel === "Électrique") { ["Vidange moteur", "Filtre à air", "Courroie de distribution"].forEach(drop); set("Contrôle de la batterie de traction", 0, 12); set("Liquide de refroidissement", 0, 48); }
+  else {
+    if (fuel === "Diesel") set("Filtre à gazole", 30000, 24); else set("Bougies d'allumage", 40000, 48);
+    if (fuel === "Essence + GPL") { set("Contrôle de l'installation GPL", 15000, 12); set("Filtre GPL", 15000, 12); }
+    if (fuel === "Hybride") { set("Vidange moteur", 15000, 12); set("Contrôle du système hybride", 0, 12); }
+    if (/tce|sce|tsi|tfsi|thp|ecoboost|hybrid|phev/.test(e) || fuel === "Hybride") { drop("Courroie de distribution"); set("Contrôle de la chaîne de distribution", 150000, 0); }
+    else if (/puretech/.test(e)) set("Courroie de distribution", 100000, 72);
+    else if (/dci/.test(e)) set("Courroie de distribution", 120000, 60);
+  }
+  if (gearbox === "Automatique") set("Vidange boîte automatique", 60000, 60);
+  return p;
+}
+function adaptPlan(v) {
+  const want = planFor(v.fuel, v.engine, v.gearbox), wt = want.map(x => x.type), def = t => DEFAULT_PLAN.find(x => x.type === t);
+  let n = 0;
+  want.forEach(w => {
+    const h = v.plan.find(x => x.type === w.type), d = def(w.type);
+    if (!h) { v.plan.push(w); n++; }
+    else if (d && h.km === d.km && h.months === d.months && (w.km !== d.km || w.months !== d.months)) { h.km = w.km; h.months = w.months; n++; }
+  });
+  const b = v.plan.length; v.plan = v.plan.filter(x => !def(x.type) || wt.includes(x.type) || lastService(v.id, x.type)); n += b - v.plan.length;
+  save(); plusMsg = n ? "Planning adapté à votre " + v.name + " (" + n + " modification" + (n > 1 ? "s" : "") + "). Ces intervalles sont indicatifs : vérifiez-les dans le carnet du constructeur." : "Votre planning est déjà adapté à ce modèle."; render();
+}
+/* sauvegarde avec photos */
+const blobToData = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+function dataToBlob(u) { const m = /^data:([^;,]+);base64,(.*)$/.exec(u), bin = atob(m[2]), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], {type: m[1]}); }
+async function exportJson() {
+  const photos = {};
+  for (const d of state.docs) { try { const b = await IDB.get(d.id); if (b) photos[d.id] = await blobToData(b); } catch (e) {} }
+  saveFile("carnet-auto-sauvegarde-" + todayISO() + ".json", JSON.stringify(Object.assign({}, state, {photos})), "application/json");
+}
+/* historique pour la revente */
+async function buildSalePdf(v) {
+  const doc = new window.jspdf.jsPDF({unit: "mm", format: "a4"}), T = pdfTxt, L = 20, R = 190; let y = 24;
+  const ink = () => doc.setTextColor(20, 32, 42), mute = () => doc.setTextColor(90, 105, 115);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(18); ink(); doc.text(T("Historique d'entretien du véhicule"), L, y);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); mute(); doc.text(T("Établi le " + fmtDate(todayISO())), R, y, {align: "right"});
+  y += 7; doc.setDrawColor(200, 208, 212); doc.line(L, y, R, y); y += 9;
+  const kv = (k, val, x) => { doc.setFont("helvetica", "normal"); doc.setFontSize(8); mute(); doc.text(k.toUpperCase(), x, y); doc.setFont("helvetica", "bold"); doc.setFontSize(11); ink(); doc.text(doc.splitTextToSize(T(val || "—"), 80)[0], x, y + 6); };
+  if (state.owner) { kv("Propriétaire", ownerLabel(), L); kv("Kilométrage", fmtKm(v.odo), 110); y += 15; }
+  kv("Véhicule", v.name, L); kv("Immatriculation", v.plate, 110); y += 15;
+  kv("Motorisation", [v.fuel, v.engine].filter(Boolean).join(" · "), L); kv("Boîte · Année", [v.gearbox, v.year].filter(Boolean).join(" · "), 110); y += 15;
+  const fsx = fuelStats(v), nInv = state.docs.filter(d => d.vid === v.id && d.type === "Facture").length;
+  kv("Consommation moyenne", fsx.avg != null ? nf2.format(fsx.avg) + " L/100 km" : "", L); kv("Factures jointes", nInv ? nInv + " en fin de document" : "", 110); y += 17;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(9); mute();
+  const head = () => { doc.text("DATE", L, y); doc.text(T("OPÉRATION"), L + 24, y); doc.text("KM", 128, y, {align: "right"}); doc.text("GARAGE", 132, y); doc.text("MONTANT", R, y, {align: "right"}); y += 3; doc.line(L, y, R, y); y += 6; };
+  head();
+  const list = svcOf(v.id).sort((a, b) => (a.date + (a.km || 0)).localeCompare(b.date + (b.km || 0)));
+  let tot = 0; doc.setFont("helvetica", "normal"); doc.setFontSize(10); ink();
+  if (!list.length) { doc.text("Aucun entretien enregistré.", L, y); y += 8; }
+  list.forEach(x => {
+    if (y > 262) { doc.addPage(); y = 24; head(); doc.setFont("helvetica", "normal"); doc.setFontSize(10); ink(); }
+    doc.text(T(fmtDate(x.date)), L, y); doc.text(doc.splitTextToSize(T(x.type), 62)[0], L + 24, y);
+    if (x.km != null) doc.text(T(nf.format(Math.round(x.km))), 128, y, {align: "right"});
+    doc.text(doc.splitTextToSize(T(x.garage || ""), 30)[0] || "", 132, y);
+    if (x.cost > 0) { doc.text(moneyPlain(x.cost), R, y, {align: "right"}); tot += x.cost; }
+    y += 7;
+  });
+  doc.line(L, y - 3, R, y - 3); y += 4;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(T("Total entretiens : " + money(tot).replace(/[  ]/g, " ")), R, y, {align: "right"}); y += 6;
+  let sy = Math.max(y + 14, 240); if (sy > 255) { doc.addPage(); sy = 40; }
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); mute();
+  doc.text("Signature vendeur", L, sy); doc.text("Signature acheteur", R, sy, {align: "right"});
+  doc.line(L, sy + 18, L + 65, sy + 18); doc.line(R - 65, sy + 18, R, sy + 18);
+  for (const d of state.docs.filter(x => x.vid === v.id && x.type === "Facture")) {
+    try {
+      const bl = await IDB.get(d.id); if (!bl) continue;
+      const u = await blobToData(bl), im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
+      const k = Math.min(170 / im.width, 240 / im.height), sv = d.sid && state.services.find(x => x.id === d.sid);
+      doc.addPage(); doc.setFont("helvetica", "normal"); doc.setFontSize(10); mute();
+      doc.text(T("Facture" + (sv ? " · " + sv.type : "") + " · " + fmtDate(d.date)), L, 18); doc.addImage(u, "JPEG", L, 24, im.width * k, im.height * k);
+    } catch (e) {}
+  }
+  return doc.output("blob");
+}
+async function salePdf(v) {
+  let b; try { if (!window.jspdf) throw new Error("lib"); b = await buildSalePdf(v); } catch (e) { plusMsg = "Le PDF n'a pas pu être créé ici."; render(); return; }
+  saveFile("Historique-" + norm(v.name).replace(/ /g, "-") + ".pdf", b, "application/pdf");
+}
+function viewPlus() {
+  const v = activeV(); if (!v) return emptyState();
+  const msg = plusMsg; plusMsg = "";
+  const fs = fuelStats(v), docs = state.docs.filter(d => d.vid === v.id);
+  const L100 = n => n == null ? "—" : nf2.format(n) + " L/100 km";
+  return `${msg ? `<div class="notice ok" role="status"><span>${esc(msg)}</span></div>` : ""}
+  <section class="card"><h2>Échéances administratives</h2>
+    <div class="two" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${DUE_KEYS.map(k => `<div class="field"><label for="due-${k[0]}">${k[1]}</label><input id="due-${k[0]}" type="date" data-due="${k[0]}" value="${esc((v.dues || {})[k[0]] || "")}"></div>`).join("")}</div>
+    <p class="muted small">Date de fin de validité de chaque document. Elles apparaissent sur le tableau de bord quand elles approchent.</p></section>
+  <section class="card"><h2>Rappels</h2>
+    <p class="muted small" style="margin-top:0">${state.notif ? "Notifications activées : une alerte s'affiche à l'ouverture quand une échéance approche." : "Recevez une alerte à l'ouverture de l'application quand une échéance approche."} Pour être prévenu même sans ouvrir l'application, ajoutez les dates à l'agenda du téléphone : les entretiens au kilomètre y sont placés à une date estimée d'après votre rythme de conduite, avec une alerte 7 jours et 1 jour avant.</p>
+    <div class="btns">${state.notif ? "" : `<button class="btn primary" data-act="notif-on">Activer les notifications</button>`}<button class="btn${state.notif ? " primary" : ""}" data-act="ics">Ajouter à mon agenda (.ics)</button></div></section>
+  <section class="card"><div class="row"><h2 style="margin:0">Carburant</h2><button class="btn primary" data-act="fuel-add">Ajouter un plein</button></div>
+    ${fs.avg != null ? `<div class="stats" style="margin-top:12px"><div class="stat"><div class="k">Moyenne</div><div class="v">${L100(fs.avg)}</div></div><div class="stat"><div class="k">Dernier plein</div><div class="v">${L100(fs.last)}</div></div><div class="stat"><div class="k">Coût au km</div><div class="v">${nf2.format(fs.perKm)} ${esc(state.currency)}</div></div></div>`
+      : `<p class="muted small" style="margin-bottom:0">Notez les litres et le kilométrage à chaque plein complet. Il en faut au moins deux pour calculer la consommation (${fs.n} enregistré${fs.n > 1 ? "s" : ""}).</p>`}</section>
+  <section class="card"><div class="row"><h2 style="margin:0">Documents</h2><button class="btn primary" data-act="doc-add">Ajouter une photo</button></div>
+    <div class="list" style="margin-top:10px">${docs.length ? docs.map(d => { const sv = d.sid && state.services.find(x => x.id === d.sid); return `<button class="item" data-act="doc-view" data-id="${d.id}"><span class="t">${esc(d.type)}${sv ? " · " + esc(sv.type) : ""}</span><span class="m">${esc(fmtDate(d.date))}</span></button>`; }).join("") : `<div class="empty">Carte grise, assurance, permis, factures… Les photos restent sur cet appareil.</div>`}</div></section>
+  <section class="card"><h2>Planning d'entretien</h2><p class="muted small" style="margin-top:0">Intervalles adaptés à votre ${esc([v.name, v.engine].filter(Boolean).join(" ") || "véhicule")} (${esc(v.fuel || "énergie non précisée")}${v.gearbox === "Automatique" ? ", boîte automatique" : ""}) : distribution par courroie ou chaîne, filtres, boîte, bougies… Les intervalles que vous avez modifiés ne sont pas touchés.</p>
+    <div class="btns"><button class="btn" data-act="plan-adapt">Adapter le planning à mon modèle</button></div></section>
+  <section class="card"><h2>Revente et sauvegarde</h2>
+    <div class="btns"><button class="btn primary" data-act="sale-pdf">Fiche de revente complète (PDF)</button><button class="btn" data-act="export-csv">Exporter vers Excel (CSV)</button></div>
+    <div class="btns" style="margin-top:8px"><button class="btn" data-act="export-json">Sauvegarder mes données</button><label class="btn" style="cursor:pointer">Restaurer une sauvegarde<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
+    <p class="muted small">La sauvegarde contient les véhicules, entretiens, dépenses et les photos de documents. Gardez ce fichier pour changer de téléphone.</p></section>`;
+}
+
+const PALETTES = [["orange", "Orange & bleu nuit"], ["rouge-blanc", "Rouge & blanc"], ["rouge-noir", "Rouge & noir"], ["noir-dore", "Noir & doré"]];
+function render() {
+  document.documentElement.dataset.palette = state.palette || "orange";
+  const v = activeV();
+  $("#vchip-name").textContent = v ? v.name : "Aucun véhicule";
+  document.querySelectorAll("nav.tabs a").forEach(a => { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  const fn = {tableau: viewTableau, entretiens: viewEntretiens, depenses: viewDepenses, obd: viewObd, plus: viewPlus}[tab];
+  $("#view").innerHTML = state.owner ? fn() : ownerWelcome();
+  setSync(syncState);
+}
+function route() {
+  const h = location.hash.slice(1);
+  tab = TABS.includes(h) ? h : "tableau";
+  render(); window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- sheets and forms ---------- */
+let sheetSubmit = null;
+function openSheet(title, html, onSubmit) {
+  $("#sheet-title").textContent = title;
+  $("#sheet-body").innerHTML = html;
+  sheetSubmit = onSubmit || null;
+  $("#sheet").hidden = false;
+  const f = $("#sheet-body input:not([type=hidden]), #sheet-body select");
+  if (f) setTimeout(() => f.focus(), 30);
+}
+function closeSheet() { $("#sheet").hidden = true; sheetSubmit = null; }
+function fld(label, name, val, opts) {
+  opts = opts || {};
+  const t = opts.type || "text";
+  if (t === "select") return `<div class="field"><label for="f-${name}">${label}</label><select id="f-${name}" name="${name}">${opts.options.map(o => `<option${o === val ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
+  if (t === "textarea") return `<div class="field"><label for="f-${name}">${label}</label><textarea id="f-${name}" name="${name}" rows="2">${esc(val)}</textarea></div>`;
+  return `<div class="field"><label for="f-${name}">${label}</label><input id="f-${name}" name="${name}" type="${t}" value="${esc(val)}"${opts.attrs ? " " + opts.attrs : ""}></div>`;
+}
+const formEnd = (extra) => `<div class="err" id="form-err" role="alert"></div><div class="btns"><button class="btn primary" type="submit">Enregistrer</button><button class="btn" type="button" data-act="close">Annuler</button>${extra || ""}</div>`;
+document.addEventListener("submit", e => {
+  if (e.target.id === "quick-form") { e.preventDefault(); saveQuick(); return; }
+  if (e.target.id === "owner-form") { e.preventDefault(); const err = saveOwner(Object.fromEntries(new FormData(e.target).entries())); if (err) { $("#form-err").textContent = err; return; } save(); render(); return; }
+  if (!sheetSubmit) return;
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target).entries());
+  const err = sheetSubmit(fd);
+  if (err) { const el = $("#form-err"); if (el) el.textContent = err; return; }
+  closeSheet(); save(); render();
+});
+const num = s => { const n = parseFloat(String(s).replace(",", ".")); return isNaN(n) ? null : n; };
+
+/* ---------- catalogue véhicules ---------- */
+const GRP = {
+  RN: {e: "0.9 TCe 90,1.0 SCe 65,1.2 16V 75,1.2 TCe 100,1.3 TCe 140,1.6 16V 110", d: "1.5 dCi 75,1.5 dCi 90,1.5 dCi 110,1.9 dCi 130"},
+  PSA: {e: "1.0 VTi 68,1.2 PureTech 82,1.2 PureTech 110,1.2 PureTech 130,1.6 VTi 120,1.6 THP 156", d: "1.4 HDi 68,1.6 HDi 92,1.6 BlueHDi 100,1.6 BlueHDi 120,2.0 BlueHDi 150"},
+  VAG: {e: "1.0 MPI 75,1.0 TSI 95,1.2 TSI 105,1.4 TSI 125,1.5 TSI 150,1.6 MPI 105,2.0 TSI 190", d: "1.6 TDI 90,1.6 TDI 105,2.0 TDI 115,2.0 TDI 150"},
+  KH: {e: "1.0 T-GDi 100,1.2 MPI 84,1.4 MPI 100,1.6 MPI 123,1.6 T-GDi 177", d: "1.4 CRDi 90,1.5 CRDi 110,1.6 CRDi 115,1.6 CRDi 136,2.0 CRDi 185"},
+  JP: {e: "1.0 VVT-i 72,1.2 Turbo 116,1.3 VVT-i 99,1.6 VVT-i 132,1.8 140,2.0 150", d: "1.4 D-4D 90,1.5 dCi 110,2.0 D-4D 143,2.2 D-4D 150"},
+  FI: {e: "0.9 TwinAir 85,1.2 8V 69,1.4 16V 95,1.4 T-Jet 120", d: "1.3 Multijet 95,1.6 Multijet 120"},
+  FO: {e: "1.0 EcoBoost 100,1.2 82,1.4 90,1.5 EcoBoost 150,1.6 105", d: "1.5 TDCi 95,1.6 TDCi 115,1.7 CDTI 110,2.0 TDCi 150"},
+  DE: {e: "1.6 122,2.0 184,2.0 258,3.0 340", d: "2.0 d 150,2.0 d 190,3.0 d 265"},
+  CN: {e: "1.0 Turbo 100,1.2 Turbo 128,1.5 106,1.5 Turbo 147,1.6 126,1.6 Turbo 186,2.0 Turbo 220", d: "1.5 diesel 95,2.0 diesel 136,2.4 diesel 150,2.8 diesel 130"},
+  AL: {e: "1.4 T-Jet 120,1.4 MultiAir 170,1.75 TBi 235,2.0 Turbo 200", d: "1.6 JTDm 120,2.0 JTDm 150,2.2 JTDm 190"},
+  LX: {e: "2.0 Turbo,3.0 V6 Turbo,4.0 V8 Biturbo,5.2 V10,6.5 V12", d: "3.0 V6 TDI,4.0 V8 TDI"}
+};
+const GEN = {e: "1.0,1.2,1.4,1.5,1.6,1.8,2.0,2.5,3.0", d: "1.5 diesel,1.6 diesel,2.0 diesel"};
+const HYB = "1.5 Hybrid,1.8 Hybrid 122,2.0 Hybrid 184,1.6 PHEV 225";
+const ELE = "Électrique 35 kWh,Électrique 40 kWh,Électrique 50 kWh,Électrique 60 kWh,Électrique 75 kWh";
+const BRANDS = {
+  "Renault": ["RN", "Clio,Symbol,Captur,Kadjar,Mégane,Kangoo,Express,Master,Trafic,Arkana,Austral,Koleos,Talisman,Twingo,Fluence,Scénic,Zoe,Duster"],
+  "Peugeot": ["PSA", "208,301,2008,206,207,108,308,3008,5008,408,508,Partner,Expert,Boxer,Rifter,Traveller,Landtrek,307,407"],
+  "Citroën": ["PSA", "C-Elysée,C3,C3 Aircross,C4,C4 Cactus,C5 Aircross,C1,C5,Berlingo,Jumpy,Jumper,Nemo,Spacetourer,Saxo,Xsara Picasso"],
+  "Dacia": ["RN", "Logan,Sandero,Sandero Stepway,Duster,Dokker,Lodgy,Jogger,Spring"],
+  "Fiat": ["FI", "Tipo,500,Panda,Punto,Doblo,Fiorino,Ducato,500X,Uno,Palio,Linea,Siena,Albea,Scudo,Talento,Strada,Fullback"],
+  "Volkswagen": ["VAG", "Golf,Polo,Tiguan,Passat,Caddy,T-Roc,T-Cross,Jetta,Touareg,Transporter,Crafter,Amarok,Arteon,Taigo,Touran,Sharan,Up!,Lupo,Bora,ID.3,ID.4"],
+  "Seat": ["VAG", "Ibiza,Leon,Arona,Ateca,Tarraco,Toledo,Cordoba,Altea,Mii,Alhambra"],
+  "Škoda": ["VAG", "Octavia,Fabia,Rapid,Superb,Kodiaq,Kamiq,Karoq,Scala,Yeti,Roomster"],
+  "Hyundai": ["KH", "Accent,i10,Grand i10,i20,i30,Elantra,Tucson,Creta,Santa Fe,Kona,Sonata,Venue,Bayon,H-1,ix35,HR,Porter"],
+  "Kia": ["KH", "Picanto,Rio,Cerato,Sportage,Sorento,Seltos,Stonic,Soul,Carnival,K5,Sonet,Carens"],
+  "Toyota": ["JP", "Yaris,Corolla,Hilux,Land Cruiser,Fortuner,RAV4,Auris,Avensis,Camry,Prado,Hiace,Rush,Raize,C-HR,Starlet,Agya"],
+  "Chery": ["CN", "Tiggo 2,Tiggo 2 Pro,Tiggo 3,Tiggo 4,Tiggo 4 Pro,Tiggo 7,Tiggo 7 Pro,Tiggo 8,Tiggo 8 Pro,Arrizo 5,Arrizo 6,QQ,Eastar,A3,J3"],
+  "Geely": ["CN", "Emgrand,Emgrand 7,Coolray,Azkarra,GX3 Pro,Okavango,Monjaro,Atlas,Tugella,Geometry C"],
+  "JAC": ["CN", "J2,J3,J4,J5,S2,S3,S4,S5,S7,JS4,JS6,JS8,T6,T8,T9,Refine,iEV7s"],
+  "BAIC": ["CN", "X25,X35,X55,X7,D20,BJ30,BJ40,Beijing U5"],
+  "DFSK": ["CN", "Glory 330,Glory 500,Glory 560,Glory 580,Fengon 500,Mini Truck,EC35"],
+  "Dongfeng": ["CN", "AX7,Rich,Rich 6,Glory 500,Glory 580,S30,H30 Cross,Aeolus,Fengon,Mage"],
+  "Foton": ["CN", "Tunland,Gratour,Toano,View,Sauvana,Aumark"],
+  "BYD": ["CN", "F3,Atto 3,Dolphin,Seal,Seagull,Han,Tang,Song Plus,Yuan Plus"],
+  "MG": ["CN", "MG3,MG5,MG6,ZS,HS,RX5,MG4,Marvel R"],
+  "Haval": ["CN", "H2,H6,Jolion,Dargo,H9,H5"],
+  "GWM (Great Wall)": ["CN", "Wingle 5,Wingle 7,Poer,Tank 300,Tank 500,Ora"],
+  "Jetour": ["CN", "X70,X70 Plus,X90,X90 Plus,Dashing,T2"],
+  "Omoda": ["CN", "C5,E5"], "Jaecoo": ["CN", "J7,J8"],
+  "Changan": ["CN", "CS15,CS35,CS35 Plus,CS55 Plus,CS75,CS85,Alsvin,Eado,Hunter,UNI-T,UNI-K,UNI-V,X5 Plus"],
+  "FAW": ["CN", "Besturn B50,Besturn B70,Bestune T55,Bestune T77,Bestune T99,X40,Jiefang"],
+  "JMC": ["CN", "Vigus,Vigus Pro,Teshun,Carrying,Baodian"],
+  "Lifan": ["CN", "520,620,Smily,Solano,X50,X60,X70"], "Zotye": ["CN", "Z100,Z300,T600,Nomad"],
+  "Brilliance": ["CN", "H230,H330,V3,FRV"], "Hongqi": ["CN", "H5,H9,HS5,HS7,E-HS9"],
+  "Exeed": ["CN", "TXL,VX,LX"], "SWM": ["CN", "G01,G05,X7"], "Gonow": ["CN", "GX6,Troy"],
+  "Maxus": ["CN", "T60,D90,G10,V80,eDeliver"], "GAC": ["CN", "GS3,GS4,GS8,Emkoo"],
+  "Zeekr": ["CN", "001,009,X"], "Lynk & Co": ["CN", "01,05,09"], "XPeng": ["CN", "P7,G6,G9"],
+  "Abarth": ["FI", "500,595,695"], "Alfa Romeo": ["AL", "MiTo,Giulietta,Giulia,Stelvio,Tonale,147,159"],
+  "Alpine": ["RN", "A110,A290"], "Audi": ["VAG", "A3,A4,A1,A5,A6,A7,A8,Q2,Q3,Q5,Q7,Q8,TT,e-tron"],
+  "Bentley": ["LX", "Continental GT,Bentayga,Flying Spur"], "BMW": ["DE", "Série 1,Série 2,Série 3,Série 4,Série 5,Série 7,X1,X2,X3,X5,X6"],
+  "Bugatti": ["LX", "Veyron,Chiron"], "Chevrolet": ["", "Spark,Aveo,Cruze,Optra,Captiva,Sail,Trax,Onix"],
+  "Cupra": ["VAG", "Formentor,Leon,Born,Ateca"], "DS": ["PSA", "DS 3,DS 4,DS 5,DS 7,DS 9"],
+  "Ferrari": ["LX", "488,F8,Roma,Portofino,296,SF90"], "Ford": ["FO", "Fiesta,Focus,Kuga,Ranger,Transit,Puma,EcoSport,Mondeo"],
+  "Honda": ["JP", "Civic,Accord,CR-V,Jazz,HR-V"], "Isuzu": ["JP", "D-Max,MU-X,NLR"],
+  "Jeep": ["", "Renegade,Compass,Wrangler,Cherokee,Grand Cherokee"], "Lamborghini": ["LX", "Urus,Huracán,Aventador"],
+  "Lancia": ["FI", "Ypsilon,Delta"], "Land Rover": ["", "Defender,Discovery,Range Rover,Range Rover Sport,Evoque,Freelander"],
+  "Lexus": ["JP", "IS,ES,NX,RX,LX"], "Mahindra": ["", "Scorpio,XUV500,Pik-Up"],
+  "Maserati": ["LX", "Ghibli,Levante,Quattroporte,Grecale"], "Mazda": ["JP", "2,3,6,CX-3,CX-30,CX-5"],
+  "Mercedes-Benz": ["DE", "Classe A,Classe B,Classe C,Classe E,Classe S,CLA,GLA,GLC,GLE,Classe G,Vito,Sprinter"],
+  "Mini": ["DE", "Cooper,Countryman,Clubman"], "Mitsubishi": ["JP", "L200,Pajero,Outlander,ASX,Eclipse Cross,Attrage,Mirage,Lancer"],
+  "Nissan": ["JP", "Sunny,Micra,Note,Juke,Qashqai,X-Trail,Kicks,Navara,Patrol,Almera"],
+  "Opel": ["FO", "Corsa,Astra,Mokka,Insignia,Crossland,Grandland,Vivaro"], "Porsche": ["LX", "911,Cayenne,Macan,Panamera,Taycan"],
+  "SsangYong (KGM)": ["", "Tivoli,Korando,Rexton,Actyon"], "Subaru": ["JP", "Impreza,Forester,XV,Outback"],
+  "Suzuki": ["JP", "Swift,Celerio,Alto,Dzire,Vitara,Ertiga,Baleno,Jimny,S-Presso,Ciaz"], "Tata": ["", "Indica,Indigo,Xenon,Ace"],
+  "Volvo": ["", "S60,S90,V40,XC40,XC60,XC90"], "Iveco": ["FI", "Daily"]
+};
+const MO = { /* "Marque Modèle": "essence|diesel|hybride|électrique" (liste vide = non proposé) */
+  "Renault Clio": "1.2 16V 75,0.9 TCe 90,1.0 TCe 90,1.2 TCe 120,1.3 TCe 130|1.5 dCi 75,1.5 dCi 90,1.5 Blue dCi 85,1.5 Blue dCi 100|1.6 E-Tech 140|",
+  "Renault Symbol": "1.2 16V 75,1.6 16V 112|1.5 dCi 75,1.5 dCi 85,1.5 dCi 90||",
+  "Renault Captur": "0.9 TCe 90,1.2 TCe 120,1.3 TCe 130,1.3 TCe 140,1.3 TCe 155|1.5 dCi 90,1.5 dCi 110,1.5 Blue dCi 115|1.6 E-Tech Plug-in 160|",
+  "Renault Kadjar": "1.2 TCe 130,1.3 TCe 140,1.3 TCe 160|1.5 dCi 110,1.6 dCi 130,1.7 Blue dCi 150||",
+  "Renault Mégane": "1.2 TCe 115,1.3 TCe 140,1.6 16V 110,1.6 TCe 205|1.5 dCi 90,1.5 dCi 110,1.6 dCi 130,1.7 Blue dCi 150||",
+  "Renault Kangoo": "1.6 16V 105,1.2 TCe 115|1.5 dCi 75,1.5 dCi 90,1.5 dCi 110,1.5 Blue dCi 95||",
+  "Renault Express": "1.3 TCe 100,1.6 16V 82|1.5 dCi 75,1.5 dCi 90,1.5 Blue dCi 75||",
+  "Renault Master": "|2.3 dCi 100,2.3 dCi 130,2.3 dCi 145,2.3 Blue dCi 150||",
+  "Renault Trafic": "1.6 TCe 120|1.6 dCi 95,1.6 dCi 120,2.0 dCi 120||",
+  "Renault Arkana": "1.3 TCe 140,1.3 TCe 160||1.6 E-Tech Hybrid 145|",
+  "Renault Austral": "1.2 TCe 130,1.3 TCe 160||1.2 E-Tech Full Hybrid 200|",
+  "Renault Koleos": "2.5 171|1.6 dCi 130,2.0 dCi 175||",
+  "Renault Talisman": "1.6 TCe 150,1.6 TCe 200|1.6 dCi 130,1.7 Blue dCi 150,2.0 Blue dCi 160||",
+  "Renault Twingo": "1.0 SCe 65,0.9 TCe 90|||",
+  "Renault Fluence": "1.6 16V 110,2.0 16V 140|1.5 dCi 110,1.6 dCi 130||",
+  "Renault Scénic": "1.2 TCe 130,1.3 TCe 140|1.5 dCi 110,1.7 Blue dCi 120||",
+  "Renault Zoe": "|||Z.E. 40 (41 kWh),R110 (52 kWh),R135 (52 kWh)",
+  "Renault Duster": "1.6 16V 110|1.5 dCi 110||",
+  "Dacia Logan": "1.0 SCe 73,1.2 16V 75,1.4 MPI 75,1.6 MPI 85,1.0 TCe 100|1.5 dCi 75,1.5 dCi 90,1.5 Blue dCi 95||",
+  "Dacia Sandero": "1.0 SCe 73,1.2 16V 75,0.9 TCe 90,1.0 TCe 90,1.0 TCe 100 GPL|1.5 dCi 75,1.5 dCi 90||",
+  "Dacia Sandero Stepway": "1.0 SCe 73,1.2 16V 75,0.9 TCe 90,1.0 TCe 90,1.0 TCe 100 GPL|1.5 dCi 75,1.5 dCi 90||",
+  "Dacia Duster": "1.6 SCe 115,1.0 TCe 100,1.3 TCe 130|1.5 dCi 90,1.5 dCi 110,1.5 Blue dCi 115|1.6 Hybrid 140|",
+  "Dacia Dokker": "1.6 SCe 85,1.2 TCe 115|1.5 dCi 75,1.5 dCi 90||",
+  "Dacia Lodgy": "1.6 SCe 85,1.2 TCe 115|1.5 dCi 90,1.5 dCi 110||",
+  "Dacia Jogger": "1.0 TCe 110,1.0 Eco-G 100||1.6 Hybrid 140|",
+  "Dacia Spring": "|||Spring 27 kWh",
+  "Peugeot 208": "1.0 VTi 68,1.2 VTi 82,1.2 PureTech 75,1.2 PureTech 82,1.2 PureTech 100,1.2 PureTech 130,1.6 VTi 120|1.4 HDi 68,1.6 HDi 92,1.6 BlueHDi 100,1.5 BlueHDi 100||e-208 50 kWh",
+  "Peugeot 301": "1.2 PureTech 82,1.6 VTi 115|1.6 HDi 92,1.6 BlueHDi 100||",
+  "Peugeot 2008": "1.2 PureTech 82,1.2 PureTech 110,1.2 PureTech 130,1.6 VTi 120|1.6 HDi 92,1.6 BlueHDi 100,1.5 BlueHDi 100,1.5 BlueHDi 130||e-2008 50 kWh",
+  "Peugeot 206": "1.1 60,1.4 75,1.6 16V 110|1.4 HDi 68,1.6 HDi 90||",
+  "Peugeot 207": "1.4 75,1.4 VTi 95,1.6 VTi 120|1.4 HDi 68,1.6 HDi 92||",
+  "Peugeot 108": "1.0 VTi 68,1.2 PureTech 82||||",
+  "Peugeot 307": "1.6 16V 110,2.0 16V 140|1.4 HDi 68,1.6 HDi 90,2.0 HDi 136||",
+  "Peugeot 308": "1.2 PureTech 130,1.6 VTi 120,1.6 THP 156|1.6 HDi 92,1.6 BlueHDi 120,1.5 BlueHDi 130||",
+  "Peugeot 3008": "1.2 PureTech 130,1.6 THP 165|1.5 BlueHDi 130,1.6 BlueHDi 120,2.0 BlueHDi 150|1.6 Hybrid 225|",
+  "Peugeot 5008": "1.2 PureTech 130,1.6 THP 165|1.5 BlueHDi 130,1.6 BlueHDi 120,2.0 BlueHDi 150||",
+  "Peugeot 408": "1.2 PureTech 130||1.6 Hybrid 225|",
+  "Peugeot 407": "1.8 16V 125,2.0 16V 140|1.6 HDi 110,2.0 HDi 136||",
+  "Peugeot 508": "1.6 PureTech 180|1.5 BlueHDi 130,2.0 BlueHDi 160|1.6 Hybrid 225|",
+  "Peugeot Partner": "1.6 16V 109,1.6 VTi 120|1.6 HDi 75,1.6 HDi 92,1.5 BlueHDi 100,1.6 BlueHDi 100||",
+  "Peugeot Expert": "|1.6 HDi 90,2.0 HDi 120,1.5 BlueHDi 120,2.0 BlueHDi 120,2.0 BlueHDi 150||",
+  "Peugeot Boxer": "|2.0 BlueHDi 130,2.2 HDi 130,2.2 BlueHDi 140||",
+  "Peugeot Rifter": "1.2 PureTech 110|1.5 BlueHDi 100,1.5 BlueHDi 130||",
+  "Peugeot Traveller": "|1.5 BlueHDi 120,2.0 BlueHDi 150||",
+  "Citroën C-Elysée": "1.2 PureTech 82,1.6 VTi 115|1.6 HDi 92,1.6 BlueHDi 100||",
+  "Citroën C3": "1.2 PureTech 68,1.2 PureTech 82,1.2 PureTech 110,1.4 VTi 95|1.4 HDi 70,1.6 BlueHDi 75,1.5 BlueHDi 100||",
+  "Citroën C3 Aircross": "1.2 PureTech 82,1.2 PureTech 110,1.2 PureTech 130|1.5 BlueHDi 100,1.5 BlueHDi 120||",
+  "Citroën C4": "1.2 PureTech 130,1.6 VTi 120|1.6 HDi 92,1.5 BlueHDi 110,1.6 BlueHDi 120||ë-C4 50 kWh",
+  "Citroën C4 Cactus": "1.2 PureTech 82,1.2 PureTech 110|1.6 BlueHDi 100,1.5 BlueHDi 100||",
+  "Citroën C5 Aircross": "1.2 PureTech 130,1.6 PureTech 180|1.5 BlueHDi 130,2.0 BlueHDi 180|1.6 Hybrid 225|",
+  "Citroën C1": "1.0 VTi 68,1.2 PureTech 82||||",
+  "Citroën C5": "1.6 THP 156,2.0 16V 140|1.6 HDi 110,2.0 HDi 140||",
+  "Citroën Berlingo": "1.2 PureTech 110,1.6 VTi 120|1.6 HDi 75,1.6 HDi 90,1.5 BlueHDi 100,1.5 BlueHDi 130||",
+  "Citroën Jumpy": "|1.6 HDi 90,2.0 BlueHDi 120,2.0 BlueHDi 150||",
+  "Citroën Jumper": "|2.2 HDi 130,2.2 BlueHDi 140||",
+  "Citroën Nemo": "1.4 75|1.3 HDi 75||",
+  "Citroën Saxo": "1.1 60,1.4 75,1.6 VTS 120|1.5 D 57||",
+  "Fiat Tipo": "1.4 16V 95,1.6 16V 110|1.3 Multijet 95,1.6 Multijet 120||",
+  "Fiat 500": "0.9 TwinAir 85,1.2 8V 69,1.4 16V 100|1.3 Multijet 75,1.3 Multijet 95|1.0 Mild Hybrid 70|",
+  "Fiat 500X": "1.0 FireFly 120,1.4 MultiAir 140|1.6 Multijet 120,2.0 Multijet 140||",
+  "Fiat Panda": "0.9 TwinAir 85,1.2 8V 69|1.3 Multijet 75|1.0 Mild Hybrid 70|",
+  "Fiat Punto": "1.2 8V 69,1.4 8V 77,1.4 T-Jet 120|1.3 Multijet 75,1.3 Multijet 90,1.6 Multijet 120||",
+  "Fiat Doblo": "1.4 95,1.6 16V 110|1.3 Multijet 90,1.6 Multijet 105,1.6 Multijet 120||",
+  "Fiat Fiorino": "1.4 77|1.3 Multijet 75,1.3 Multijet 80||",
+  "Fiat Ducato": "|2.0 Multijet 115,2.3 Multijet 130,2.3 Multijet 150,3.0 Multijet 180||",
+  "Fiat Linea": "1.4 16V 95,1.4 T-Jet 120|1.3 Multijet 90,1.6 Multijet 105||",
+  "Fiat Fullback": "|2.4 D 150,2.4 D 180||",
+  "Fiat Talento": "|1.6 Multijet 120,2.0 Multijet 145||",
+  "Volkswagen Golf": "1.0 TSI 110,1.2 TSI 105,1.4 TSI 125,1.4 TSI 150,1.5 TSI 130,1.5 TSI 150,2.0 GTI 245|1.6 TDI 90,1.6 TDI 105,1.6 TDI 115,2.0 TDI 115,2.0 TDI 150|1.4 GTE 204|e-Golf 35 kWh",
+  "Volkswagen Polo": "1.0 MPI 75,1.0 TSI 95,1.0 TSI 110,1.2 TSI 90,1.2 TSI 110,1.4 16V 85|1.4 TDI 80,1.6 TDI 90,1.6 TDI 95||",
+  "Volkswagen Tiguan": "1.4 TSI 125,1.4 TSI 150,1.5 TSI 150,2.0 TSI 180|2.0 TDI 115,2.0 TDI 150,2.0 TDI 190||",
+  "Volkswagen Passat": "1.4 TSI 150,1.8 TSI 180,2.0 TSI 220|1.6 TDI 120,2.0 TDI 150,2.0 TDI 190||",
+  "Volkswagen Caddy": "1.2 TSI 105,1.4 TSI 125|1.6 TDI 75,1.6 TDI 102,2.0 TDI 102,2.0 TDI 122||",
+  "Volkswagen T-Roc": "1.0 TSI 115,1.5 TSI 150|1.6 TDI 115,2.0 TDI 150||",
+  "Volkswagen T-Cross": "1.0 TSI 95,1.0 TSI 115|1.6 TDI 95||",
+  "Volkswagen Jetta": "1.4 TSI 122,1.6 MPI 105|1.6 TDI 105,2.0 TDI 140||",
+  "Volkswagen Touareg": "3.6 V6 280|3.0 V6 TDI 245,3.0 V6 TDI 286|3.0 eHybrid 462|",
+  "Volkswagen Transporter": "2.0 TSI 150|2.0 TDI 102,2.0 TDI 140,2.0 TDI 150||",
+  "Volkswagen Crafter": "|2.0 TDI 102,2.0 TDI 140,2.0 TDI 177||",
+  "Volkswagen Amarok": "|2.0 TDI 140,2.0 TDI 180,3.0 V6 TDI 224||",
+  "Volkswagen ID.3": "|||ID.3 58 kWh,ID.3 77 kWh",
+  "Volkswagen ID.4": "|||ID.4 52 kWh,ID.4 77 kWh",
+  "Seat Ibiza": "1.0 MPI 75,1.0 TSI 95,1.0 TSI 110,1.2 TSI 90,1.4 16V 85,1.6 MPI 105|1.4 TDI 80,1.6 TDI 90,1.6 TDI 95||",
+  "Seat Leon": "1.0 TSI 110,1.2 TSI 105,1.4 TSI 125,1.4 TSI 150,1.5 TSI 130,1.5 TSI 150,2.0 TSI Cupra 300|1.6 TDI 105,2.0 TDI 115,2.0 TDI 150||",
+  "Seat Arona": "1.0 TSI 95,1.0 TSI 110|1.6 TDI 95||",
+  "Seat Ateca": "1.0 TSI 115,1.4 TSI 150,1.5 TSI 150|1.6 TDI 115,2.0 TDI 150||",
+  "Seat Toledo": "1.2 TSI 90,1.2 TSI 110,1.4 TSI 125,1.6 MPI 105|1.6 TDI 90,1.6 TDI 105||",
+  "Seat Tarraco": "1.5 TSI 150,2.0 TSI 190|2.0 TDI 150,2.0 TDI 190||",
+  "Škoda Octavia": "1.2 TSI 105,1.4 TSI 125,1.4 TSI 150,1.5 TSI 150,1.6 MPI 110,1.8 TSI 180,2.0 TSI RS 245|1.6 TDI 105,1.6 TDI 115,2.0 TDI 150||",
+  "Škoda Fabia": "1.0 MPI 75,1.0 TSI 95,1.0 TSI 110,1.2 TSI 90,1.4 16V 86|1.4 TDI 80,1.4 TDI 90,1.6 TDI 90||",
+  "Škoda Rapid": "1.2 TSI 90,1.2 TSI 105,1.4 TSI 125,1.6 MPI 90,1.6 MPI 110|1.4 TDI 90,1.6 TDI 90,1.6 TDI 105||",
+  "Škoda Superb": "1.4 TSI 150,1.8 TSI 180,2.0 TSI 220,2.0 TSI 272|1.6 TDI 120,2.0 TDI 150,2.0 TDI 190|1.4 iV 218|",
+  "Škoda Kodiaq": "1.4 TSI 125,1.5 TSI 150,2.0 TSI 180,2.0 TSI 190|2.0 TDI 150,2.0 TDI 190||",
+  "Škoda Kamiq": "1.0 TSI 95,1.0 TSI 110|1.6 TDI 115||",
+  "Škoda Karoq": "1.0 TSI 115,1.5 TSI 150|1.6 TDI 115,2.0 TDI 150||",
+  "Škoda Scala": "1.0 TSI 95,1.0 TSI 110,1.5 TSI 150|1.6 TDI 115||",
+  "Hyundai Accent": "1.4 MPI 100,1.4 MPI 107,1.6 MPI 123,1.6 GDi 128|1.5 CRDi 110,1.6 CRDi 128||",
+  "Hyundai i10": "1.0 MPI 67,1.2 MPI 87,1.0 T-GDi 100|||",
+  "Hyundai Grand i10": "1.0 MPI 66,1.2 MPI 83|1.1 CRDi 71||",
+  "Hyundai i20": "1.0 T-GDi 100,1.2 MPI 84,1.4 MPI 100|1.1 CRDi 75,1.4 CRDi 90||",
+  "Hyundai i30": "1.0 T-GDi 120,1.4 MPI 100,1.4 T-GDi 140,1.6 MPI 128|1.6 CRDi 115,1.6 CRDi 136||",
+  "Hyundai Elantra": "1.6 MPI 128,2.0 MPI 152|1.6 CRDi 128||",
+  "Hyundai Tucson": "1.6 T-GDi 177,2.0 MPI 155,2.0 GDi 164|1.7 CRDi 115,2.0 CRDi 136,2.0 CRDi 185|1.6 T-GDi Hybrid 230|",
+  "Hyundai Creta": "1.5 MPI 115,1.6 MPI 123,1.6 GDi 128|1.5 CRDi 115,1.6 CRDi 128||",
+  "Hyundai Santa Fe": "2.4 GDi 185|2.0 CRDi 185,2.2 CRDi 197|1.6 T-GDi Hybrid 230|",
+  "Hyundai Kona": "1.0 T-GDi 120,1.6 T-GDi 177|1.6 CRDi 136|1.6 GDi Hybrid 141|Kona Electric 39 kWh,Kona Electric 64 kWh",
+  "Hyundai Sonata": "2.0 MPI 152,2.5 GDi 180|||",
+  "Hyundai H-1": "2.4 GDi 174|2.5 CRDi 136,2.5 CRDi 170||",
+  "Kia Picanto": "1.0 MPI 67,1.2 MPI 84,1.0 T-GDi 100|||",
+  "Kia Rio": "1.0 T-GDi 100,1.2 MPI 84,1.4 MPI 100,1.6 MPI 123|1.4 CRDi 90||",
+  "Kia Cerato": "1.6 MPI 128,2.0 MPI 150|1.6 CRDi 128||",
+  "Kia Sportage": "1.6 GDi 132,1.6 T-GDi 177,2.0 MPI 155|1.7 CRDi 115,1.7 CRDi 141,2.0 CRDi 185|1.6 T-GDi Hybrid 230|",
+  "Kia Sorento": "2.4 GDi 185,3.5 V6 280|2.2 CRDi 200|1.6 T-GDi Hybrid 230|",
+  "Kia Seltos": "1.5 MPI 115,1.6 MPI 123,1.6 T-GDi 177|1.5 CRDi 115||",
+  "Kia Stonic": "1.0 T-GDi 100,1.2 MPI 84,1.4 MPI 100|1.4 CRDi 90||",
+  "Toyota Yaris": "1.0 VVT-i 72,1.33 VVT-i 100,1.5 Dual VVT-i 106|1.4 D-4D 90|1.5 Hybrid 116,1.5 Hybrid 130|",
+  "Toyota Corolla": "1.6 VVT-i 132,1.8 VVT-i 140,2.0 Dynamic Force 170|1.4 D-4D 90|1.8 Hybrid 122,2.0 Hybrid 196|",
+  "Toyota Hilux": "2.7 VVT-i 166,4.0 V6 235|2.4 D-4D 150,2.5 D-4D 144,2.8 D-4D 204,3.0 D-4D 171||",
+  "Toyota Land Cruiser": "4.0 V6 276,4.6 V8 310|4.2 diesel 131,4.5 V8 D-4D 202,3.3 V6 D-4D 309||",
+  "Toyota Fortuner": "2.7 VVT-i 166|2.4 D-4D 150,2.8 D-4D 177||",
+  "Toyota RAV4": "2.0 VVT-i 152,2.5 VVT-i 203|2.2 D-4D 150|2.5 Hybrid 218|",
+  "Toyota Auris": "1.33 VVT-i 99,1.6 VVT-i 132|1.4 D-4D 90,1.6 D-4D 112|1.8 Hybrid 136|",
+  "Toyota Avensis": "1.8 VVT-i 147,2.0 VVT-i 152|2.0 D-4D 124,2.0 D-4D 143||",
+  "Toyota Camry": "2.5 VVT-i 181,3.5 V6 268||2.5 Hybrid 218|",
+  "Toyota Prado": "2.7 VVT-i 163,4.0 V6 282|2.8 D-4D 177,3.0 D-4D 173||",
+  "Toyota Hiace": "2.7 VVT-i 151|2.5 D-4D 102,2.5 D-4D 144,2.8 D-4D 177||",
+  "Toyota Rush": "1.5 VVT-i 105|||",
+  "Toyota C-HR": "1.2 Turbo 116||1.8 Hybrid 122,2.0 Hybrid 184|",
+  "Chery Tiggo 2": "1.5 106,1.5 CVT 106|||",
+  "Chery Tiggo 2 Pro": "1.5 VVT 108,1.5 Turbo 115|||",
+  "Chery Tiggo 3": "1.6 126,2.0 138|||",
+  "Chery Tiggo 4": "1.5 106,2.0 138|||",
+  "Chery Tiggo 4 Pro": "1.5 Turbo 115,1.5 Turbo 145|||",
+  "Chery Tiggo 7": "1.5 Turbo 147,2.0 138|||",
+  "Chery Tiggo 7 Pro": "1.5 Turbo 154,1.6 TGDI 186||1.5 Plug-in hybride 346|",
+  "Chery Tiggo 8": "1.5 Turbo 147,1.6 Turbo 186,2.0 Turbo 197|||",
+  "Chery Tiggo 8 Pro": "1.6 TGDI 190,2.0 TGDI 200||1.5 Plug-in hybride 346|",
+  "Chery Arrizo 5": "1.5 106,1.5 Turbo 154|||",
+  "Chery Arrizo 6": "1.5 Turbo 154|||",
+  "Chery QQ": "0.8 52,1.1 68|||",
+  "Geely Emgrand": "1.5 106,1.8 139|||",
+  "Geely Emgrand 7": "1.5 94,1.8 127|||",
+  "Geely Coolray": "1.5 122,1.5 Turbo 177|||",
+  "Geely GX3 Pro": "1.5 103|||",
+  "Geely Azkarra": "1.5 Turbo 177|||",
+  "Geely Monjaro": "2.0 Turbo 238|||",
+  "Geely Okavango": "2.0 Turbo 238|||",
+  "Geely Tugella": "2.0 Turbo 238|||",
+  "Changan Alsvin": "1.5 98|||",
+  "Changan CS35 Plus": "1.6 126,1.4 Turbo 158|||",
+  "Changan CS55 Plus": "1.5 Turbo 181|||",
+  "Changan CS75": "1.5 Turbo 178,1.5 Turbo 188,2.0 Turbo 233|||",
+  "Changan CS85": "2.0 Turbo 233|||",
+  "Changan UNI-T": "1.5 Turbo 177|||",
+  "Changan UNI-K": "2.0 Turbo 229|||",
+  "Changan UNI-V": "1.5 Turbo 188,2.0 Turbo 233|||",
+  "Changan X5 Plus": "1.5 Turbo 192,1.5 Turbo 188|||",
+  "Changan Eado": "1.6 126,1.4 Turbo 158|||",
+  "Haval Jolion": "1.5 Turbo 143|||",
+  "Haval H6": "1.5 Turbo 150,2.0 Turbo 197|||",
+  "Nissan Sunny": "1.5 16V 99,1.6 16V 117|||",
+  "Nissan Micra": "1.2 80,0.9 IG-T 90,1.0 IG-T 100|1.5 dCi 90||",
+  "Nissan Qashqai": "1.2 DIG-T 115,1.3 DIG-T 140,1.6 DIG-T 163|1.5 dCi 110,1.6 dCi 130||",
+  "Nissan Juke": "1.0 DIG-T 117,1.6 94|1.5 dCi 110||",
+  "Nissan X-Trail": "1.6 DIG-T 163,2.0 141,2.5 171|1.6 dCi 130,2.0 dCi 177||",
+  "Nissan Navara": "2.5 168|2.3 dCi 160,2.3 dCi 190,2.5 dCi 190||",
+  "Suzuki Swift": "1.0 BoosterJet 111,1.2 Dualjet 90,1.4 BoosterJet 140|1.3 DDiS 75||",
+  "Suzuki Celerio": "1.0 K10B 68|||",
+  "Suzuki Dzire": "1.2 Dualjet 90|||",
+  "Suzuki Vitara": "1.4 BoosterJet 140,1.6 VVT 120|1.6 DDiS 120||",
+  "Suzuki Jimny": "1.3 VVT 85,1.5 102|||",
+  "Suzuki Ertiga": "1.5 105|||",
+  "Suzuki Baleno": "1.0 BoosterJet 111,1.2 Dualjet 90|||",
+  "Mitsubishi L200": "|2.4 DI-D 150,2.5 DI-D 136,2.5 DI-D 178||",
+  "Mitsubishi Pajero": "3.0 V6 178,3.8 V6 250|3.2 DI-D 190||",
+  "Mitsubishi Outlander": "2.0 146,2.4 167|2.2 DI-D 150|2.4 PHEV 224|",
+  "Mitsubishi ASX": "1.6 117,2.0 150|1.6 DI-D 114||",
+  "Mitsubishi Attrage": "1.2 78|||",
+  "Isuzu D-Max": "|1.9 150,2.5 136,3.0 177||",
+  "Ford Fiesta": "1.0 EcoBoost 100,1.25 82,1.4 96,1.6 105|1.5 TDCi 75,1.5 TDCi 95||",
+  "Ford Focus": "1.0 EcoBoost 125,1.5 EcoBoost 150,1.6 105,1.6 Ti-VCT 125|1.5 TDCi 95,1.5 TDCi 120,2.0 TDCi 150||",
+  "Ford Kuga": "1.5 EcoBoost 150|1.5 TDCi 120,2.0 TDCi 150|2.5 PHEV 225|",
+  "Ford Ranger": "|2.0 EcoBlue 170,2.2 TDCi 160,3.2 TDCi 200||",
+  "Ford Transit": "|2.0 EcoBlue 130,2.0 EcoBlue 170,2.2 TDCi 125,2.2 TDCi 155||",
+  "Opel Corsa": "1.2 75,1.2 Turbo 100,1.2 Turbo 130,1.4 90|1.3 CDTI 75,1.5 D 100||",
+  "Opel Astra": "1.2 Turbo 130,1.4 Turbo 125,1.6 115|1.5 D 122,1.6 CDTI 110,1.6 CDTI 136||",
+  "Opel Mokka": "1.2 Turbo 130,1.4 Turbo 140|1.5 D 110,1.6 CDTI 136||",
+  "Mercedes-Benz Classe A": "A160 1.3 109,A180 1.3 136,A200 1.3 163|A180d 116,A200d 150||",
+  "Mercedes-Benz Classe C": "C180 1.5 156,C200 1.5 184,C300 2.0 258|C200d 160,C220d 194||",
+  "Mercedes-Benz Classe E": "E200 2.0 197,E300 2.0 258|E220d 194,E300d 245||",
+  "Mercedes-Benz Sprinter": "|2.1 CDI 114,2.1 CDI 143,2.1 CDI 163||",
+  "BMW Série 1": "116i 1.5 109,118i 1.5 140,120i 2.0 178|116d 116,118d 150,120d 190||",
+  "BMW Série 3": "318i 1.5 156,320i 2.0 184,330i 2.0 258|318d 150,320d 190||",
+  "BMW Série 5": "520i 2.0 184,530i 2.0 252|520d 190,530d 286||",
+  "BMW X1": "sDrive18i 1.5 136|sDrive16d 116,sDrive18d 150||",
+  "BMW X3": "xDrive20i 2.0 184,xDrive30i 2.0 252|xDrive20d 190||",
+  "Audi A3": "1.0 TFSI 116,1.4 TFSI 125,1.4 TFSI 150,1.5 TFSI 150,2.0 TFSI 190|1.6 TDI 110,2.0 TDI 150||",
+  "Audi A4": "1.4 TFSI 150,2.0 TFSI 190|2.0 TDI 150,2.0 TDI 190||",
+  "Audi Q3": "1.4 TFSI 150,2.0 TFSI 180|2.0 TDI 150,2.0 TDI 184||",
+  "Audi Q5": "2.0 TFSI 252|2.0 TDI 163,2.0 TDI 190||",
+  "Honda Civic": "1.0 VTEC Turbo 129,1.5 VTEC Turbo 182,1.8 i-VTEC 140|1.6 i-DTEC 120||",
+  "Honda CR-V": "1.5 VTEC Turbo 173,2.0 i-VTEC 155|1.6 i-DTEC 160|2.0 e:HEV 184|",
+  "Mazda 3": "1.5 SkyActiv-G 120,2.0 SkyActiv-G 165|1.5 SkyActiv-D 105||",
+  "Mazda CX-5": "2.0 SkyActiv-G 165,2.5 SkyActiv-G 194|2.2 SkyActiv-D 150,2.2 SkyActiv-D 175||",
+  "BYD Atto 3": "|||Atto 3 60 kWh",
+  "BYD Dolphin": "|||Dolphin 44 kWh,Dolphin 60 kWh",
+  "BYD Seal": "|||Seal 61 kWh,Seal 82 kWh",
+  "MG MG4": "|||MG4 51 kWh,MG4 64 kWh",
+  "MG ZS": "1.5 106,1.0 Turbo 111|||ZS EV 51 kWh,ZS EV 72 kWh"
+};
+const ENERGIES = ["Essence", "Essence + GPL", "Diesel", "Hybride", "Électrique"];
+const GEARBOXES = ["Manuelle", "Automatique"];
+const csv = t => t ? t.split(",") : [];
+const AZ = (a, b) => a.localeCompare(b, "fr", {numeric: true, sensitivity: "base"});
+const BRAND_LIST = Object.keys(BRANDS).sort(AZ);
+const modelsOf = b => BRANDS[b] ? csv(BRANDS[b][1]).sort(AZ) : [];
+function enginesOf(b, m, en) {
+  const o = MO[b + " " + m], p = o ? o.split("|") : null;
+  if (en === "Hybride") return csv(p ? p[2] : HYB);
+  if (en === "Électrique") return csv(p ? p[3] : ELE);
+  const k = en === "Diesel" ? 1 : 0;
+  if (p) return csv(p[k]);
+  const g = BRANDS[b] && GRP[BRANDS[b][0]], kk = k ? "d" : "e";
+  return csv((g && g[kk]) || GEN[kk]);
+}
+const selHtml = (list, val, ph) => `<option value="">${esc(ph)}</option>` + list.map(o => `<option${o === val ? " selected" : ""}>${esc(o)}</option>`).join("") + `<option value="Autre"${val === "Autre" ? " selected" : ""}>Autre (saisir)</option>`;
+const pickOf = (list, val) => ({sel: !val ? "" : list.includes(val) ? val : "Autre", x: !val || list.includes(val) ? "" : val});
+function vfSync(changed) {
+  const q = n => $("#sheet-body [name=" + n + "]"); if (!q("marque")) return;
+  const b = q("marque").value, en = q("energie").value;
+  if (changed === "marque") {
+    q("modele").innerHTML = selHtml(b && b !== "Autre" ? modelsOf(b) : [], b === "Autre" ? "Autre" : "", "Choisir le modèle…");
+  }
+  if (changed === "marque" || changed === "modele" || changed === "energie") {
+    const m = q("modele").value; q("moteur").innerHTML = selHtml(enginesOf(b, m, en), "", "Choisir la motorisation…");
+  }
+  ["marque", "modele", "moteur"].forEach(n => { const w = $("#x-" + n); if (w) w.hidden = q(n).value !== "Autre"; });
+}
+function vehicleSheet(v) {
+  const isNew = !v; v = v || {};
+  const pb = pickOf(BRAND_LIST, v.brand), pm = pickOf(modelsOf(v.brand), v.model), pe = pickOf(enginesOf(v.brand, v.model, v.fuel), v.engine);
+  const sel = (label, name, html, extra) => `<div class="field"><label for="f-${name}">${label}</label><select id="f-${name}" name="${name}" data-vf="1"${extra || ""}>${html}</select></div>`;
+  const xf = (n, label, val, show) => `<div id="x-${n}"${show ? "" : " hidden"}>${fld(label, n + "X", val, {attrs: 'maxlength="40"'})}</div>`;
+  openSheet(isNew ? "Nouveau véhicule" : "Modifier le véhicule", `<form>
+    <div class="two">${sel("Marque", "marque", selHtml(BRAND_LIST, pb.sel, "Choisir la marque…"))}${sel("Modèle", "modele", selHtml(modelsOf(v.brand), pm.sel, "Choisir le modèle…"))}</div>
+    ${xf("marque", "Marque (saisir)", pb.x, pb.sel === "Autre")}${xf("modele", "Modèle (saisir)", pm.x, pm.sel === "Autre")}
+    <div class="two">${sel("Énergie", "energie", `<option value="">Choisir…</option>` + ENERGIES.map(o => `<option${o === v.fuel ? " selected" : ""}>${o}</option>`).join(""))}${sel("Motorisation", "moteur", selHtml(enginesOf(v.brand, v.model, v.fuel), pe.sel, "Choisir la motorisation…"))}</div>
+    ${xf("moteur", "Motorisation (saisir)", pe.x, pe.sel === "Autre")}
+    <div class="two">${fld("Boîte de vitesses", "gearbox", v.gearbox || "Manuelle", {type: "select", options: GEARBOXES})}${fld("Année", "year", v.year || "", {type: "number", attrs: 'min="1950" max="' + (new Date().getFullYear() + 1) + '" placeholder="2019"'})}</div>
+    <div class="two">${fld("Kilométrage actuel", "odo", v.odo != null ? v.odo : "", {type: "number", attrs: 'min="0" step="1" required'})}${fld("Immatriculation", "plate", v.plate || "")}</div>
+    <div class="two">${fld("Pression avant (bar)", "psiF", v.psiF || "2.2", {type: "number", attrs: 'step="0.1" min="0.5" max="6"'})}${fld("Pression arrière (bar)", "psiR", v.psiR || "2.2", {type: "number", attrs: 'step="0.1" min="0.5" max="6"'})}</div>
+    ${formEnd(isNew ? "" : `<button class="btn danger" type="button" data-act="del-vehicle" data-id="${v.id}">Supprimer</button>`)}</form>`,
+  f => {
+    const odo = num(f.odo); if (odo == null || odo < 0) return "Indiquez le kilométrage actuel.";
+    const R = (a, x) => (a === "Autre" ? (x || "").trim() : a);
+    const brand = R(f.marque, f.marqueX), model = R(f.modele, f.modeleX), engine = R(f.moteur, f.moteurX);
+    if (!brand && !v.name) return "Choisissez la marque.";
+    if (brand && !model) return "Choisissez le modèle.";
+    if (!f.energie) return "Choisissez l'énergie.";
+    const data = {name: brand ? brand + " " + model : v.name, brand, model, fuel: f.energie, engine, gearbox: f.gearbox, plate: f.plate.trim(), year: f.year, psiF: num(f.psiF) || 2.2, psiR: num(f.psiR) || 2.2};
+    if (isNew) {
+      const nv = Object.assign({id: uid(), plan: planFor(f.energie, engine, f.gearbox), odoLog: [], tires: null, lastSession: null}, data);
+      setOdo(nv, odo, "départ"); state.vehicles.push(nv); state.activeId = nv.id;
+    } else { Object.assign(v, data); if (odo !== v.odo) { if (odo < v.odo) return "Le kilométrage ne peut pas diminuer."; setOdo(v, odo); } }
+  });
+}
+function vehiclesSheet() {
+  openSheet("Mes véhicules", `<div class="list">${state.vehicles.map(v => `<div class="item" style="cursor:default"><button class="btn" style="text-align:left;background:${v.id === state.activeId ? "var(--accent-soft)" : "var(--surface)"}" data-act="pick-vehicle" data-id="${v.id}">${esc(v.name)}${v.plate ? " · " + esc(v.plate) : ""}</button>
+    <button class="btn sm" data-act="edit-vehicle" data-id="${v.id}">Modifier</button></div>`).join("")}</div>
+    <div class="btns" style="margin-top:14px"><button class="btn primary" data-act="add-vehicle">Ajouter un véhicule</button></div>
+    <div class="btns" style="margin-top:14px"><button class="btn" data-act="owner-edit">Mon profil : ${esc(ownerLabel())}</button></div>
+    <div class="field" style="margin-top:16px"><label for="cur">Devise affichée</label><input id="cur" data-setting="currency" value="${esc(state.currency)}" maxlength="6"></div>
+    <div class="field" style="margin-top:12px"><label for="pal">Thème</label><select id="pal" data-setting="palette">${PALETTES.map(p => `<option value="${p[0]}"${(state.palette || "orange") === p[0] ? " selected" : ""}>${p[1]}</option>`).join("")}</select></div>`);
+}
+function odoSheet() {
+  const v = activeV();
+  openSheet("Kilométrage", `<form>${fld("Kilométrage au compteur", "km", v.odo, {type: "number", attrs: 'min="0" step="1" required'})}<p class="muted small" style="margin:0">Dernier relevé : ${fmtKm(v.odo)} le ${fmtDate(v.odoDate)}.</p>${formEnd()}</form>`,
+  f => { const km = num(f.km); if (km == null) return "Indiquez un nombre."; if (km < v.odo) return "Le kilométrage ne peut pas diminuer (dernier relevé : " + fmtKm(v.odo) + ")."; if (km !== v.odo) setOdo(v, km); else v.odoDate = todayISO(); });
+}
+function serviceSheet(s, presetType) {
+  const v = activeV(); const isNew = !s;
+  openSheet(isNew ? "Nouvel entretien" : "Modifier l'entretien", `<form>
+    <div class="field"><label for="f-type">Opération</label><input id="f-type" name="type" list="types" required value="${esc(s ? s.type : presetType || "")}" placeholder="Vidange moteur"></div>
+    <datalist id="types">${(v.plan || []).map(p => `<option value="${esc(p.type)}">`).join("")}<option value="Réparation"></datalist>
+    <div class="two">${fld("Date", "date", s ? s.date : todayISO(), {type: "date", attrs: "required"})}${fld("Kilométrage", "km", s && s.km != null ? s.km : v.odo, {type: "number", attrs: 'min="0" step="1"'})}</div>
+    ${fld("Coût (" + esc(state.currency) + ")", "cost", s ? s.cost : "", {type: "number", attrs: 'min="0" step="1"'})}
+    ${fld("Prochaine échéance dans (km)", "nextKm", s && s.nextKm ? s.nextKm : (s ? "" : nextDefault(v, presetType || "")), {type: "number", attrs: 'min="0" step="500" placeholder="Selon le planning si vide"'})}
+    ${s && s.parts && s.parts.length ? `<div class="notice">Détail saisi : ${s.parts.map(p => esc(p.n) + " " + money(p.p)).join(" · ")}</div>` : ""}
+    ${fld("Garage", "garage", s ? s.garage : "", {attrs: 'list="q-garages" maxlength="80"'})}<datalist id="q-garages">${garages().map(g => `<option value="${esc(g)}">`).join("")}</datalist>
+    ${fld("Notes", "notes", s ? s.notes : "", {type: "textarea"})}
+    ${formEnd(isNew ? "" : `${s.cost > 0 ? `<button class="btn" type="button" data-act="inv" data-id="${s.id}">Récapitulatif</button>` : ""}<button class="btn" type="button" data-act="doc-add" data-sid="${s.id}">Joindre une photo</button><button class="btn danger" type="button" data-act="del-service" data-id="${s.id}">Supprimer</button>`)}</form>`,
+  f => {
+    const km = f.km === "" ? null : num(f.km);
+    const data = {type: f.type.trim(), date: f.date, km: km, cost: num(f.cost) || 0, notes: f.notes.trim(), garage: (f.garage || "").trim(), nextKm: num(f.nextKm) > 0 ? num(f.nextKm) : null};
+    if (!data.type) return "Indiquez l'opération.";
+    if (!isNew && s.parts && s.parts.length && Math.round(data.cost) !== Math.round(s.parts.reduce((t, p) => t + p.p, 0))) data.parts = [];
+    if (isNew) state.services.push(Object.assign({id: uid(), vid: v.id}, data)); else Object.assign(s, data);
+    if (km != null && km > v.odo) setOdo(v, km, "entretien");
+  });
+}
+function expenseSheet(x) {
+  const v = activeV(); const isNew = !x;
+  openSheet(isNew ? "Nouvelle dépense" : "Modifier la dépense", `<form>
+    <div class="two">${fld("Date", "date", x ? x.date : todayISO(), {type: "date", attrs: "required"})}${fld("Catégorie", "cat", x ? x.cat : "Carburant", {type: "select", options: CATS.filter(c => c !== "Entretien")})}</div>
+    ${fld("Montant (" + esc(state.currency) + ")", "amount", x ? x.amount : "", {type: "number", attrs: 'min="0" step="any" required'})}
+    <div class="two">${fld("Litres (plein)", "liters", x && x.liters ? x.liters : "", {type: "number", attrs: 'min="0" step="any"'})}${fld("Km au compteur", "km", x && x.km != null ? x.km : "", {type: "number", attrs: 'min="0" step="1"'})}</div>
+    ${fld("Note", "note", x ? x.note : "")}
+    ${formEnd(isNew ? "" : `<button class="btn danger" type="button" data-act="del-expense" data-id="${x.id}">Supprimer</button>`)}</form>`,
+  f => { const a = num(f.amount); if (a == null) return "Indiquez un montant."; const d = {date: f.date, cat: f.cat, amount: a, note: f.note.trim(), liters: num(f.liters) > 0 ? num(f.liters) : null, km: f.km !== "" && num(f.km) != null ? num(f.km) : null}; if (d.km != null && d.km > v.odo) setOdo(v, d.km, "plein"); if (isNew) state.expenses.push(Object.assign({id: uid(), vid: v.id}, d)); else Object.assign(x, d); });
+}
+function planSheet(i) {
+  const v = activeV(); const it = i == null ? null : v.plan[i];
+  openSheet(it ? "Modifier l'intervalle" : "Nouvelle opération", `<form>
+    ${fld("Opération", "type", it ? it.type : "", {attrs: "required"})}
+    <div class="two">${fld("Tous les (km)", "km", it ? it.km : "", {type: "number", attrs: 'min="0" step="500" placeholder="0 = pas de km"'})}${fld("Ou tous les (mois)", "months", it ? it.months : "", {type: "number", attrs: 'min="0" step="1" placeholder="0 = pas de durée"'})}</div>
+    <p class="muted small" style="margin:0">L'échéance arrive au premier des deux seuils atteint. Laissez 0 pour ignorer un critère.</p>
+    ${formEnd(it ? `<button class="btn danger" type="button" data-act="plan-del" data-i="${i}">Retirer</button>` : "")}</form>`,
+  f => { const d = {type: f.type.trim(), km: num(f.km) || 0, months: num(f.months) || 0}; if (!d.type) return "Indiquez le nom de l'opération."; if (!d.km && !d.months) return "Indiquez un kilométrage ou une durée."; if (it) Object.assign(it, d); else v.plan.push(d); });
+}
+function tireSheet() {
+  const v = activeV(); const t = v.tires || {};
+  openSheet("Pression des pneus", `<form><div class="two">${fld("Avant gauche (bar)", "fl", t.fl, {type: "number", attrs: 'step="0.1" min="0" max="8"'})}${fld("Avant droit (bar)", "fr", t.fr, {type: "number", attrs: 'step="0.1" min="0" max="8"'})}
+    ${fld("Arrière gauche (bar)", "rl", t.rl, {type: "number", attrs: 'step="0.1" min="0" max="8"'})}${fld("Arrière droit (bar)", "rr", t.rr, {type: "number", attrs: 'step="0.1" min="0" max="8"'})}</div>${formEnd()}</form>`,
+  f => { const r = {date: todayISO(), fl: num(f.fl), fr: num(f.fr), rl: num(f.rl), rr: num(f.rr)}; if ([r.fl, r.fr, r.rl, r.rr].every(x => x == null)) return "Saisissez au moins une pression."; v.tires = r; });
+}
+
+/* ---------- OBD over Web Bluetooth ---------- */
+const LIVE = [
+  {key: "rpm", label: "Régime", unit: "tr/min", fmt: x => nf.format(Math.round(x))},
+  {key: "speed", label: "Vitesse", unit: "km/h", fmt: x => Math.round(x)},
+  {key: "coolant", label: "Liquide de refroidissement", unit: "°C", fmt: x => Math.round(x)},
+  {key: "oil", label: "Huile moteur", unit: "°C", fmt: x => Math.round(x)},
+  {key: "iat", label: "Air d'admission", unit: "°C", fmt: x => Math.round(x)},
+  {key: "load", label: "Charge moteur", unit: "%", fmt: x => Math.round(x)},
+  {key: "fuel", label: "Niveau de carburant", unit: "%", fmt: x => Math.round(x)},
+  {key: "volt", label: "Tension batterie", unit: "V", fmt: x => x.toFixed(1)}
+];
+function liveVal(l) { const x = OBD.live[l.key]; return x == null ? "—" : l.fmt(x) + " " + l.unit; }
+const hexBytes = (r, pid) => {
+  const h = r.replace(/[\s>\r\n]/g, "").toUpperCase(); const i = h.indexOf("41" + pid); if (i < 0) return null;
+  const m = h.slice(i + 4).match(/[0-9A-F]{2}/g); return m ? m.map(x => parseInt(x, 16)) : null;
+};
+const PIDS = [
+  {key: "rpm", cmd: "010C", p: r => { const b = hexBytes(r, "0C"); return b && b.length >= 2 ? (b[0] * 256 + b[1]) / 4 : null; }},
+  {key: "speed", cmd: "010D", p: r => { const b = hexBytes(r, "0D"); return b && b.length >= 1 ? b[0] : null; }},
+  {key: "coolant", cmd: "0105", p: r => { const b = hexBytes(r, "05"); return b && b.length >= 1 ? b[0] - 40 : null; }},
+  {key: "iat", cmd: "010F", p: r => { const b = hexBytes(r, "0F"); return b && b.length >= 1 ? b[0] - 40 : null; }},
+  {key: "load", cmd: "0104", p: r => { const b = hexBytes(r, "04"); return b && b.length >= 1 ? b[0] * 100 / 255 : null; }},
+  {key: "fuel", cmd: "012F", p: r => { const b = hexBytes(r, "2F"); return b && b.length >= 1 ? b[0] * 100 / 255 : null; }},
+  {key: "oil", cmd: "015C", p: r => { const b = hexBytes(r, "5C"); return b && b.length >= 1 ? b[0] - 40 : null; }},
+  {key: "volt", cmd: "ATRV", p: r => { const m = r.match(/([0-9]+(?:\.[0-9]+)?)\s*V/i); return m ? parseFloat(m[1]) : null; }}
+];
+const GATT = [
+  {s: 0xfff0, n: 0xfff1, w: 0xfff2},
+  {s: 0xffe0, n: 0xffe1, w: 0xffe1},
+  {s: 0x18f0, n: 0x2af0, w: 0x2af1},
+  {s: "e7810a71-73ae-499d-8c15-faa9aef0c3f2", n: "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f", w: "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f"}
+];
+const OBD = {
+  dev: null, nChar: null, wChar: null, buf: "", pending: null, running: false, connecting: false, status: "Non connecté", msg: "",
+  live: {}, trip: 0, lastSpeedT: 0, startOdo: 0, odoRead: null, hasOdo: false, sinceLast: null, vid: null, lastCommit: 0,
+  curOdo() { const v = state.vehicles.find(x => x.id === this.vid) || activeV(); if (!v) return 0; return this.hasOdo && this.odoRead != null ? this.odoRead : this.startOdo + this.trip; }
+};
+const dec = new TextDecoder(), enc = new TextEncoder();
+function obdSet(status, msg) { OBD.status = status; if (msg !== undefined) OBD.msg = msg; if (tab === "obd") render(); }
+function onObdData(ev) {
+  OBD.buf += dec.decode(ev.target.value);
+  const i = OBD.buf.indexOf(">");
+  if (i >= 0) { const out = OBD.buf.slice(0, i); OBD.buf = OBD.buf.slice(i + 1); if (OBD.pending) { const p = OBD.pending; OBD.pending = null; clearTimeout(p.t); p.res(out); } }
+}
+function obdSend(cmd, timeout) {
+  return new Promise(res => {
+    if (!OBD.wChar) return res("");
+    OBD.buf = "";
+    const t = setTimeout(() => { OBD.pending = null; res(""); }, timeout || 2500);
+    OBD.pending = {res, t};
+    const data = enc.encode(cmd + "\r");
+    const w = OBD.wChar.writeValueWithoutResponse ? OBD.wChar.writeValueWithoutResponse(data) : OBD.wChar.writeValue(data);
+    Promise.resolve(w).catch(() => { clearTimeout(t); OBD.pending = null; res(""); });
+  });
+}
+function readOdo(r) {
+  const b = hexBytes(r, "A6");
+  if (b && b.length >= 4) { const km = (b[0] * 16777216 + b[1] * 65536 + b[2] * 256 + b[3]) / 10; if (km > 0 && km < 3000000) return km; }
+  return null;
+}
+async function obdConnect() {
+  const v = activeV(); if (!v) return;
+  if (!btSupported()) return obdSet("Non connecté", "Le Bluetooth n'est pas disponible ici.");
+  OBD.connecting = true; OBD.msg = ""; OBD.live = {}; OBD.trip = 0; OBD.lastSpeedT = 0; OBD.hasOdo = false; OBD.odoRead = null;
+  OBD.vid = v.id; OBD.startOdo = v.odo; OBD.sinceLast = null;
+  obdSet("Choix de l'adaptateur…");
+  try {
+    const dev = await navigator.bluetooth.requestDevice({acceptAllDevices: true, optionalServices: GATT.map(g => g.s)});
+    OBD.dev = dev; dev.addEventListener("gattserverdisconnected", onObdDrop);
+    obdSet("Connexion à " + (dev.name || "l'adaptateur") + "…");
+    const server = await dev.gatt.connect();
+    let found = null;
+    for (const g of GATT) {
+      try { const svc = await server.getPrimaryService(g.s); const n = await svc.getCharacteristic(g.n); const w = g.w === g.n ? n : await svc.getCharacteristic(g.w); found = {n, w}; break; } catch (e) {}
+    }
+    if (!found) throw Object.assign(new Error("incompatible"), {name: "Incompatible"});
+    OBD.nChar = found.n; OBD.wChar = found.w;
+    await OBD.nChar.startNotifications();
+    OBD.nChar.addEventListener("characteristicvaluechanged", onObdData);
+    obdSet("Initialisation de l'adaptateur…");
+    for (const c of ["ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0"]) await obdSend(c, c === "ATZ" ? 4000 : 2000);
+    const probe = await obdSend("0100", 9000);
+    if (!/41\s?00/i.test(probe)) throw Object.assign(new Error("noecu"), {name: "NoEcu"});
+    const od = readOdo(await obdSend("01A6", 3000));
+    if (od != null) {
+      OBD.hasOdo = true; OBD.odoRead = od; OBD.startOdo = od;
+      if (v.lastSession) OBD.sinceLast = Math.max(0, od - v.lastSession.km);
+      if (od > v.odo) setOdo(v, od, "OBD");
+    } else if (v.lastSession) { OBD.sinceLast = Math.max(0, v.odo - v.lastSession.km); }
+    OBD.running = true; OBD.connecting = false; OBD.lastCommit = Date.now();
+    obdSet("Connecté à " + (dev.name || "l'adaptateur"), od == null ? "Ce véhicule ne communique pas son compteur : la distance est estimée avec la vitesse pendant la connexion." : "");
+    commitSession(); save(); obdLoop();
+  } catch (e) {
+    OBD.connecting = false; OBD.running = false;
+    try { if (OBD.dev && OBD.dev.gatt && OBD.dev.gatt.connected) OBD.dev.gatt.disconnect(); } catch (x) {}
+    const n = e && e.name;
+    const m = n === "NotFoundError" ? "Aucun adaptateur choisi."
+      : (n === "SecurityError" || n === "NotAllowedError") ? "Le navigateur bloque le Bluetooth dans cette page. Ouvrez l'application dans Chrome sur Android ou sur ordinateur, ou saisissez les relevés à la main."
+      : n === "Incompatible" ? "Cet appareil n'est pas un adaptateur OBD Bluetooth Low Energy reconnu."
+      : n === "NoEcu" ? "L'adaptateur répond mais ne trouve pas la voiture. Contact mis (moteur démarré ou non), puis réessayez."
+      : "Connexion impossible. Vérifiez que l'adaptateur est branché et que le contact est mis.";
+    obdSet("Non connecté", esc(m));
+  }
+}
+async function obdLoop() {
+  let n = 0;
+  while (OBD.running) {
+    for (const p of PIDS) {
+      if (!OBD.running) break;
+      const r = await obdSend(p.cmd, 1500);
+      const val = r ? p.p(r) : null;
+      if (val != null) {
+        OBD.live[p.key] = val;
+        if (p.key === "speed") { const now = performance.now(); if (OBD.lastSpeedT && now - OBD.lastSpeedT < 5000) OBD.trip += val * (now - OBD.lastSpeedT) / 3600000; OBD.lastSpeedT = now; }
+      }
+      updateLive();
+    }
+    n++;
+    if (OBD.hasOdo && n % 10 === 0 && OBD.running) { const od = readOdo(await obdSend("01A6", 2000)); if (od != null) { OBD.odoRead = od; updateLive(); } }
+    if (Date.now() - OBD.lastCommit > 30000) { OBD.lastCommit = Date.now(); commitSession(); save(); }
+  }
+}
+function updateLive() {
+  if (tab !== "obd") return;
+  const v = activeV(); if (!v) return;
+  LIVE.forEach(l => {
+    const el = document.querySelector('[data-live="' + l.key + '"]'); if (!el) return;
+    el.textContent = liveVal(l);
+    const x = OBD.live[l.key];
+    el.className = "v" + (l.key === "coolant" && x > 105 ? " bad" : l.key === "coolant" && x > 100 ? " warn" : l.key === "volt" && x < 11.8 ? " warn" : "");
+  });
+  const t = document.querySelector('[data-live="trip"]'); if (t) t.textContent = fmtKm(OBD.trip);
+  const o = document.querySelector('[data-live="oil"]'); if (o) o.textContent = oilSince(v);
+  const od = $("#obd-odo"); if (od) od.innerHTML = odoHtml(OBD.curOdo());
+}
+function commitSession() {
+  const v = state.vehicles.find(x => x.id === OBD.vid); if (!v) return;
+  const km = OBD.curOdo();
+  if (km > v.odo) setOdo(v, Math.round(km * 10) / 10, OBD.hasOdo ? "OBD" : "OBD estimé");
+  v.lastSession = {km: Math.max(km, v.odo), at: new Date().toISOString(), estimated: !OBD.hasOdo};
+}
+function onObdDrop() { if (OBD.running) obdFinish("La connexion avec l'adaptateur s'est interrompue. Le kilométrage a été enregistré."); }
+function obdFinish(msg) {
+  const was = OBD.running; OBD.running = false; OBD.connecting = false;
+  if (OBD.pending) { clearTimeout(OBD.pending.t); OBD.pending = null; }
+  if (was) { commitSession(); save(); }
+  try { if (OBD.dev && OBD.dev.gatt && OBD.dev.gatt.connected) OBD.dev.gatt.disconnect(); } catch (e) {}
+  OBD.nChar = null; OBD.wChar = null;
+  obdSet("Non connecté", msg || "");
+}
+
+/* ---------- recherche rapide d'un entretien ---------- */
+const CATALOG = ["Vidange moteur", "Vidange boîte de vitesses", "Vidange boîte automatique", "Vidange pont et différentiel", "Filtre à huile", "Filtre à air",
+  "Filtre à carburant", "Filtre d'habitacle", "Bougies d'allumage", "Bougies de préchauffage", "Courroie de distribution", "Courroie d'accessoires",
+  "Kit de distribution et pompe à eau", "Liquide de refroidissement", "Liquide de frein", "Liquide de direction assistée", "Liquide lave-glace",
+  "Plaquettes de frein", "Plaquettes de frein avant", "Plaquettes de frein arrière", "Disques de frein", "Garnitures de frein arrière", "Amortisseurs",
+  "Rotules et biellettes", "Triangles de suspension", "Pneus (remplacement)", "Permutation des pneus", "Équilibrage des pneus", "Géométrie et parallélisme",
+  "Batterie", "Alternateur", "Démarreur", "Embrayage", "Balais d'essuie-glace", "Ampoules et phares", "Recharge de climatisation", "Désinfection de la climatisation",
+  "Échappement", "Catalyseur", "Filtre à particules (FAP)", "Vanne EGR", "Injecteurs", "Nettoyage calamine moteur", "Diagnostic électronique",
+  "Contrôle technique", "Assurance", "Réparation carrosserie", "Lavage complet"];
+let quick = {type: "", done: "", parts: [], km: "", date: "", notes: "", lastId: "", garage: ""};
+const garages = () => [...new Set(state.services.map(s => (s.garage || "").trim()).filter(Boolean))];
+const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function lev(a, b) {
+  const m = a.length, n = b.length, d = [];
+  for (let i = 0; i <= m; i++) d[i] = [i];
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[m][n];
+}
+function quickOptions(v) {
+  const seen = new Set(), out = [];
+  (v.plan || []).map(p => p.type).concat(svcOf(v.id).map(s => s.type), CATALOG).forEach(t => { const k = norm(t); if (k && !seen.has(k)) { seen.add(k); out.push(t); } });
+  return out;
+}
+function quickSearch(v, q) {
+  const qs = norm(q).split(" ").filter(Boolean); if (!qs.length) return [];
+  const inPlan = new Set((v.plan || []).map(p => norm(p.type)));
+  const res = [];
+  quickOptions(v).forEach(opt => {
+    const words = norm(opt).split(" "); let sc = 0;
+    for (const qw of qs) {
+      let best = null;
+      for (const w of words) {
+        let s = null;
+        if (w.startsWith(qw)) s = 0;
+        else if (qw.length >= 3 && w.includes(qw)) s = 1;
+        else if (qw.length >= 3 && lev(w.slice(0, qw.length), qw) <= 1) s = 2;
+        else if (qw.length >= 4 && lev(w, qw) <= 1) s = 2;
+        if (s != null && (best == null || s < best)) best = s;
+      }
+      if (best == null) return;
+      sc += best;
+    }
+    if (inPlan.has(norm(opt))) sc -= 0.5;
+    res.push({opt, sc});
+  });
+  return res.sort((a, b) => a.sc - b.sc || a.opt.length - b.opt.length).slice(0, 8).map(r => r.opt);
+}
+const curKm = v => Math.round(OBD.running ? OBD.curOdo() : v.odo);
+function updateSugg(q) {
+  const v = activeV(), box = $("#q-sugg"); if (!v || !box) return;
+  const opts = quickSearch(v, q), t = q.trim();
+  let html = opts.map(o => `<button type="button" class="sg" role="option" data-act="q-pick" data-t="${esc(o)}">${esc(o)}</button>`).join("");
+  if (t && !opts.some(o => norm(o) === norm(t))) {
+    const nm = t.charAt(0).toUpperCase() + t.slice(1);
+    html += `<button type="button" class="sg" role="option" data-act="q-pick" data-t="${esc(nm)}"><small>Nouvelle opération</small>${esc(nm)}</button>`;
+  }
+  box.innerHTML = html;
+  const inp = $("#q-search"); if (inp) inp.setAttribute("aria-expanded", html ? "true" : "false");
+}
+const PARTS = {
+  "vidange moteur": f => ["Huile moteur", "Filtre à huile", "Joint de bouchon de vidange", "Filtre à air", "Filtre d'habitacle"].concat(f === "Diesel" ? ["Filtre à gasoil"] : f === "GPL" ? ["Filtre GPL"] : [], ["Main-d'œuvre"]),
+  "vidange boite de vitesses": () => ["Huile de boîte", "Joint de bouchon de vidange", "Main-d'œuvre"],
+  "vidange boite automatique": () => ["Huile ATF", "Filtre de boîte automatique", "Joint de carter", "Joint de bouchon de vidange", "Main-d'œuvre"],
+  "vidange pont": () => ["Huile de pont", "Joints", "Main-d'œuvre"],
+  "filtre a huile": () => ["Filtre à huile", "Huile moteur (appoint)", "Main-d'œuvre"],
+  "filtre a air": () => ["Filtre à air", "Main-d'œuvre"],
+  "filtre a carburant": f => [f === "Diesel" ? "Filtre à gasoil" : "Filtre à essence", "Main-d'œuvre"],
+  "filtre d habitacle": () => ["Filtre d'habitacle", "Main-d'œuvre"],
+  "bougies d allumage": () => ["Bougies d'allumage", "Bobines (si changées)", "Main-d'œuvre"],
+  "bougies de prechauffage": () => ["Bougies de préchauffage", "Main-d'œuvre"],
+  "courroie de distribution": () => ["Kit de distribution (courroie, galets)", "Pompe à eau", "Courroie d'accessoires", "Liquide de refroidissement", "Main-d'œuvre"],
+  "kit de distribution": () => ["Kit de distribution (courroie, galets)", "Pompe à eau", "Courroie d'accessoires", "Liquide de refroidissement", "Main-d'œuvre"],
+  "courroie d accessoires": () => ["Courroie", "Galet tendeur", "Main-d'œuvre"],
+  "liquide de refroidissement": () => ["Liquide de refroidissement", "Main-d'œuvre"],
+  "liquide de frein": () => ["Liquide de frein", "Main-d'œuvre"],
+  "plaquettes de frein": () => ["Plaquettes", "Capteur d'usure", "Kit de fixation", "Main-d'œuvre"],
+  "disques de frein": () => ["Disques", "Plaquettes", "Main-d'œuvre"],
+  "garnitures de frein": () => ["Garnitures", "Cylindres de roue", "Main-d'œuvre"],
+  "amortisseurs": () => ["Amortisseurs", "Coupelles et butées", "Main-d'œuvre"],
+  "batterie": () => ["Batterie", "Main-d'œuvre"],
+  "embrayage": () => ["Kit d'embrayage", "Butée", "Volant moteur (si changé)", "Main-d'œuvre"],
+  "pneus": () => ["Pneus", "Montage et équilibrage", "Valves"],
+  "recharge de climatisation": () => ["Gaz réfrigérant", "Filtre déshydrateur", "Main-d'œuvre"],
+  "controle technique": () => ["Contrôle", "Contre-visite"],
+  "assurance": () => ["Prime d'assurance"]
+};
+function partsFor(v, type) {
+  const nk = norm(type), custom = v.parts && v.parts[nk];
+  if (custom && custom.length) return custom.map(n => ({n, p: ""}));
+  let best = null;
+  Object.keys(PARTS).forEach(k => { if ((nk === k || nk.startsWith(k + " ")) && (!best || k.length > best.length)) best = k; });
+  const names = best ? PARTS[best](v.fuel) : ["Pièces", "Main-d'œuvre"];
+  return names.map(n => ({n, p: ""}));
+}
+function quickCard(v) {
+  let body;
+  if (quick.type) {
+    body = `<div class="row" style="margin-bottom:12px"><span class="chosen">${esc(quick.type)}</span><button type="button" class="btn sm" data-act="q-change">Changer</button></div>
+    <form id="quick-form">
+      <div class="two">
+        <div class="field"><label for="q-km">Kilométrage</label><input id="q-km" type="number" min="0" step="1" value="${esc(quick.km)}"></div>
+        <div class="field"><label for="q-date">Date</label><input id="q-date" type="date" required value="${esc(quick.date)}"></div>
+      </div>
+      <div class="row small muted" style="margin-top:-4px"><span>Kilométrage actuel : ${fmtKm(curKm(v))}. Modifiez-le pour un entretien passé.</span><button type="button" class="btn sm" data-act="q-usekm">Utiliser le km actuel</button></div>
+      <div class="field"><label for="q-next">Prochaine échéance dans (km)</label><input id="q-next" type="number" min="0" step="500" inputmode="numeric" value="${esc(quick.next)}" placeholder="Laisser vide si non concerné"><div class="muted small" id="q-nexthint">${nextHint()}</div></div>
+      <div class="field"><label>Détail des coûts${v.fuel ? " · lignes proposées pour un véhicule " + esc(v.fuel.toLowerCase()) : ""}</label>
+        <div class="parts" id="q-parts">${partsHtml()}</div>
+        <div class="prow addrow"><input id="q-newline" type="text" maxlength="60" placeholder="Nouvelle ligne : joint, additif…" aria-label="Nom de la nouvelle ligne">
+          <button type="button" class="btn sm" data-act="q-addline">Ajouter</button></div>
+        <div class="prow total"><span class="pn"><b>Total</b></span><strong id="q-total" class="num">${money(quickTotal())}</strong><span></span></div>
+      </div>
+      <div class="field"><label for="q-notes">Notes</label><input id="q-notes" type="text" value="${esc(quick.notes)}" placeholder="Garage, marque de l'huile, remarque…"></div>
+      <div class="err" id="q-err" role="alert"></div>
+      <div class="btns"><button class="btn primary" type="submit">Enregistrer</button><button class="btn" type="button" data-act="q-cancel">Annuler</button></div>
+    </form>`;
+  } else {
+    body = `<div class="field"><label for="q-search">Quelle opération avez-vous faite ?</label>
+      <input id="q-search" type="search" autocomplete="off" placeholder="Tapez par exemple « vidan »" role="combobox" aria-expanded="false" aria-controls="q-sugg"></div>
+      <div id="q-sugg" class="sugg" role="listbox"></div>`;
+  }
+  const gar = `<div class="field" style="margin-bottom:12px"><label for="q-garage">Garage</label><input id="q-garage" type="text" list="q-garages" autocomplete="off" maxlength="80" placeholder="Nom du garage ou du mécanicien" value="${esc(quick.garage)}"><datalist id="q-garages">${garages().map(g => `<option value="${esc(g)}">`).join("")}</datalist></div>`;
+  return `<section class="card" id="quick"><h2>Ajouter un entretien</h2>${gar}${body}${quick.done ? `<div class="notice ok" role="status"><span>${esc(quick.done)}</span>${quick.lastId ? `<button class="btn sm" data-act="inv" data-id="${esc(quick.lastId)}">Générer le récapitulatif</button>` : ""}</div>` : ""}</section>`;
+}
+const quickTotal = () => quick.parts.reduce((t, p) => t + (num(p.p) || 0), 0);
+const nextDefault = (v, t) => { const it = (v.plan || []).find(p => norm(p.type) === norm(t)); return it && it.km > 0 ? String(it.km) : ""; };
+const nextHint = () => { const k = num(quick.km), n = num(quick.next); return k != null && n > 0 ? "Soit à " + fmtKm(k + n) + "." : ""; };
+function updateNextHint() { const h = $("#q-nexthint"); if (h) h.textContent = nextHint(); }
+function partsHtml() {
+  return quick.parts.map((p, i) => `<div class="prow"><span class="pn">${esc(p.n)}</span><input class="pp" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${esc(p.p)}" data-pi="${i}" aria-label="Prix : ${esc(p.n)}"><button type="button" class="icon" data-act="q-delline" data-i="${i}" aria-label="Retirer ${esc(p.n)}">✕</button></div>`).join("");
+}
+function renderParts() { const c = $("#q-parts"); if (c) c.innerHTML = partsHtml(); updateTotal(); }
+function updateTotal() { const t = $("#q-total"); if (t) t.textContent = money(quickTotal()); }
+function addLine() {
+  const inp = $("#q-newline"); if (!inp) return;
+  const n = inp.value.trim(); if (!n) { inp.focus(); return; }
+  quick.parts.push({n: n.charAt(0).toUpperCase() + n.slice(1), p: ""});
+  inp.value = ""; renderParts();
+  const last = document.querySelectorAll("#q-parts .pp"); if (last.length) last[last.length - 1].focus();
+}
+function saveQuick() {
+  const v = activeV(); if (!v || !quick.type) return;
+  const km = quick.km === "" ? null : num(quick.km);
+  if (quick.km !== "" && km == null) { $("#q-err").textContent = "Indiquez un kilométrage valide."; return; }
+  const parts = quick.parts.map(p => ({n: p.n, p: num(p.p) || 0})).filter(p => p.p > 0);
+  const total = parts.reduce((t, p) => t + p.p, 0);
+  const svc = {id: uid(), vid: v.id, type: quick.type, date: quick.date || todayISO(), km: km, cost: total, parts: parts, notes: quick.notes.trim(), garage: quick.garage.trim()};
+  const nk = num(quick.next); if (nk != null && nk > 0) svc.nextKm = nk;
+  state.services.push(svc);
+  v.parts = v.parts || {}; v.parts[norm(quick.type)] = quick.parts.map(p => p.n);
+  if (km != null && km > v.odo) setOdo(v, km, "entretien");
+  const it = (v.plan || []).find(p => norm(p.type) === norm(quick.type));
+  let next = "";
+  if (it) { const s = planStatus(v, it); if (s.state !== "unknown") next = " Prochaine échéance : " + dueText(s) + "."; }
+  quick = {type: "", done: "Entretien enregistré : " + quick.type + (total ? " (" + money(total) + ")" : "") + "." + next, parts: [], km: "", date: "", notes: "", lastId: total > 0 ? svc.id : "", garage: ""};
+  save(); render();
+  if (total > 0) openSheet("Entretien enregistré", `<p style="margin:0 0 14px">Voulez-vous générer un récapitulatif avec ce qui a été fait ? Les lignes à zéro n'y figurent pas.</p>
+    <div class="btns"><button class="btn primary" data-act="inv" data-id="${svc.id}">Générer le récapitulatif</button><button class="btn" data-act="close">Plus tard</button></div>`);
+}
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.id === "q-search") { quick.done = ""; updateSugg(t.value); }
+  else if (t.id === "q-garage") quick.garage = t.value;
+  else if (t.id === "q-km") { quick.km = t.value; updateNextHint(); }
+  else if (t.id === "q-next") { quick.next = t.value; updateNextHint(); }
+  else if (t.id === "q-date") quick.date = t.value;
+  else if (t.id === "q-notes") quick.notes = t.value;
+  else if (t.classList && t.classList.contains("pp")) { const p = quick.parts[+t.dataset.pi]; if (p) { p.p = t.value; updateTotal(); } }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.id === "q-newline" && e.key === "Enter") { e.preventDefault(); addLine(); return; }
+  if (e.target.id !== "q-search") return;
+  const first = $("#q-sugg .sg");
+  if (e.key === "Enter") { e.preventDefault(); if (first) first.click(); }
+  else if (e.key === "ArrowDown" && first) { e.preventDefault(); first.focus(); }
+});
+
+/* ---------- récapitulatif d'entretien ---------- */
+const browserDl = {save: async ({filename, data}) => { const u = URL.createObjectURL(data), a = document.createElement("a"); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return {status: "saved"}; }};
+let dl = browserDl, curInv = null;
+const pdfTxt = s => String(s == null ? "" : s).replace(/[  ]/g, " ");
+const moneyPlain = n => pdfTxt(money(n));
+function invoiceOf(svc) {
+  const v = state.vehicles.find(x => x.id === svc.vid) || activeV();
+  let lines = (svc.parts || []).filter(p => p.p > 0).map(p => ({n: p.n, p: p.p}));
+  if (!lines.length && svc.cost > 0) lines = [{n: svc.type, p: +svc.cost}];
+  const total = lines.reduce((t, l) => t + l.p, 0), now = todayISO();
+  return {ref: "REC-" + now.replace(/-/g, "") + "-" + svc.id.slice(-3).toUpperCase(), issued: now, v, svc, lines, total};
+}
+function invHtml(inv) {
+  const v = inv.v, s = inv.svc;
+  const rows = inv.lines.map(l => `<tr><td>${esc(l.n)}</td><td class="r">${esc(money(l.p))}</td></tr>`).join("");
+  return `<div class="inv"><div class="inv-top"><div><b class="inv-title">Récapitulatif d'entretien</b><div class="inv-s">Réf. ${esc(inv.ref)}</div></div><div class="inv-s r">Établi le ${esc(fmtDate(inv.issued))}</div></div>
+    <div class="inv-cols"><div>${state.owner ? `<div class="inv-k">Propriétaire</div><b>${esc(ownerLabel())}</b><div style="height:8px"></div>` : ""}<div class="inv-k">Véhicule</div><b>${esc(v.name)}</b><div>${esc([v.plate, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).join(" · "))}</div></div>
+    <div><div class="inv-k">Opération</div><b>${esc(s.type)}</b><div>${esc(fmtDate(s.date))}${s.km != null ? " · " + esc(fmtKm(s.km)) : ""}</div>${s.garage ? `<div>Réalisé chez ${esc(s.garage)}</div>` : ""}</div></div>
+    <table><thead><tr><th>Désignation</th><th class="r">Montant</th></tr></thead><tbody>${rows || `<tr><td colspan="2">Aucun montant renseigné.</td></tr>`}</tbody>
+    <tfoot><tr><td>Total</td><td class="r">${esc(money(inv.total))}</td></tr></tfoot></table>
+    ${s.notes ? `<div class="inv-s" style="margin-top:10px">Notes : ${esc(s.notes)}</div>` : ""}
+    <div class="inv-sign"><div>Signature client</div><div>Signature professionnel</div></div></div>`;
+}
+function invText(inv) {
+  const v = inv.v, s = inv.svc, T = pdfTxt;
+  return [T("RÉCAPITULATIF D'ENTRETIEN"), "Réf. " + inv.ref + " · établi le " + T(fmtDate(inv.issued)), "",
+    (state.owner ? T("Propriétaire : " + ownerLabel()) + "\n" : "") + T("Véhicule : " + v.name + ([v.plate, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).length ? " (" + [v.plate, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).join(" · ") + ")" : "")),
+    T("Opération : " + s.type + " · " + fmtDate(s.date) + (s.km != null ? " · " + fmtKm(s.km) : ""))].concat(s.garage ? [T("Réalisé chez : " + s.garage)] : [], [""])
+    .concat(inv.lines.map(l => T(l.n + " : " + money(l.p))), ["", T("TOTAL : " + money(inv.total))], s.notes ? ["", T("Notes : " + s.notes)] : [], ["", "Signature client : ____________   Signature professionnel : ____________"]).join("\n");
+}
+function showInvoice(svc) {
+  curInv = invoiceOf(svc);
+  openSheet("Récapitulatif", invHtml(curInv) + `<div class="small muted" id="inv-msg" role="status" style="margin-top:10px;min-height:1.2em"></div>
+    <div class="btns" style="margin-top:8px">${dl ? '<button class="btn primary" data-act="inv-pdf">Télécharger le PDF</button>' : ""}<button class="btn" data-act="inv-copy">Copier le texte</button><button class="btn" data-act="close">Fermer</button></div>`);
+}
+const invName = (inv, ext) => "Recapitulatif-" + norm(inv.svc.type).replace(/ /g, "-") + "-" + inv.svc.date + "." + ext;
+function dlErr(e) {
+  const c = e && e.code;
+  if (c === "declined") return "";
+  if (c === "host_unavailable") return "L'application ne peut pas enregistrer de fichier ici. Ouvrez le carnet dans un navigateur.";
+  return "Enregistrement impossible. Utilisez « Copier le texte ».";
+}
+function buildPdf(inv) {
+  const doc = new window.jspdf.jsPDF({unit: "mm", format: "a4"});
+  const v = inv.v, s = inv.svc, T = pdfTxt, L = 20, R = 190; let y = 24;
+  doc.setTextColor(20, 32, 42); doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.text(T("Récapitulatif d'entretien"), L, y);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(90, 105, 115);
+  doc.text(T("Réf. " + inv.ref), R, y - 6, {align: "right"}); doc.text(T("Établi le " + fmtDate(inv.issued)), R, y, {align: "right"});
+  y += 8; doc.setDrawColor(200, 208, 212); doc.line(L, y, R, y); y += 9;
+  const col = (x, k, a, b) => {
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(90, 105, 115); doc.text(k.toUpperCase(), x, y);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(20, 32, 42); doc.text(doc.splitTextToSize(T(a), 86)[0], x, y + 6);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(60, 72, 80); doc.text(doc.splitTextToSize(T(b), 86)[0] || "", x, y + 12);
+  };
+  if (state.owner) {
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(90, 105, 115); doc.text("PROPRIÉTAIRE", L, y);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(20, 32, 42); doc.text(T(ownerLabel()), L, y + 6); y += 15;
+  }
+  col(L, "Véhicule", v.name, [v.plate, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).join(" · "));
+  col(110, "Opération", s.type, fmtDate(s.date) + (s.km != null ? " · " + fmtKm(s.km) : ""));
+  if (s.garage) { doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(60, 72, 80); doc.text(doc.splitTextToSize(T("Réalisé chez : " + s.garage), 170)[0], L, y + 19); y += 4; }
+  y += 26;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(90, 105, 115);
+  doc.text("DÉSIGNATION", L, y); doc.text("MONTANT", R, y, {align: "right"}); y += 3; doc.line(L, y, R, y); y += 7;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.setTextColor(20, 32, 42);
+  if (!inv.lines.length) { doc.text("Aucun montant renseigné.", L, y); y += 8; }
+  inv.lines.forEach(l => {
+    const lab = doc.splitTextToSize(T(l.n), 120);
+    if (y + lab.length * 5 > 262) { doc.addPage(); y = 24; }
+    doc.text(lab, L, y); doc.text(moneyPlain(l.p), R, y, {align: "right"}); y += lab.length * 5 + 3;
+  });
+  y += 1; doc.line(L, y, R, y); y += 8;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text("Total", L, y); doc.text(moneyPlain(inv.total), R, y, {align: "right"}); y += 10;
+  if (s.notes) { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(60, 72, 80); const nl = doc.splitTextToSize(T("Notes : " + s.notes), 170); doc.text(nl, L, y); y += nl.length * 4 + 4; }
+  let sy = Math.max(y + 14, 240); if (sy > 255) { doc.addPage(); sy = 40; }
+  doc.setDrawColor(150, 160, 168); doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(90, 105, 115);
+  doc.text("Signature client", L, sy); doc.text("Signature professionnel", R, sy, {align: "right"});
+  doc.line(L, sy + 18, L + 65, sy + 18); doc.line(R - 65, sy + 18, R, sy + 18);
+  return doc.output("blob");
+}
+async function invPdf() {
+  const msg = $("#inv-msg"); if (!curInv || !dl) return;
+  let blob = null, ext = "pdf";
+  try { if (!window.jspdf) throw new Error("lib"); blob = buildPdf(curInv); }
+  catch (e) {
+    ext = "html";
+    blob = "<!doctype html><meta charset=utf-8><title>Récapitulatif d'entretien</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:640px;margin:32px auto;color:#14202a}table{width:100%;border-collapse:collapse}td,th{padding:6px 0;border-bottom:1px solid #ccd}th{text-align:left;font-size:12px;color:#58696f}.r{text-align:right}tfoot td{font-weight:700}.inv-top,.inv-cols{display:flex;justify-content:space-between;gap:16px;margin-bottom:16px}.inv-k{font-size:11px;text-transform:uppercase;color:#58696f}.inv-title{font-size:22px}.inv-s,.inv-foot{font-size:12px;color:#58696f}</style>" + invHtml(curInv);
+    if (msg) msg.textContent = "Le PDF n'a pas pu être créé : export en page web à la place.";
+  }
+  try { const r = await dl.save({filename: invName(curInv, ext), data: blob}); if (msg && r.status === "saved") msg.textContent = "Fichier enregistré."; }
+  catch (e) { if (msg) msg.textContent = dlErr(e); }
+}
+async function invCopy() {
+  const msg = $("#inv-msg"); if (!curInv) return;
+  const txt = invText(curInv);
+  try { await navigator.clipboard.writeText(txt); if (msg) msg.textContent = "Texte copié."; }
+  catch (e) { if (msg) { msg.innerHTML = '<textarea readonly rows="8" style="width:100%;margin-top:6px" id="inv-ta"></textarea>'; const ta = $("#inv-ta"); ta.value = txt; ta.focus(); ta.select(); } }
+}
+
+/* ---------- actions ---------- */
+function armed(btn, fn) {
+  if (btn.dataset.armed) { fn(); return; }
+  btn.dataset.armed = "1"; const old = btn.textContent; btn.textContent = "Confirmer la suppression";
+  setTimeout(() => { delete btn.dataset.armed; btn.textContent = old; }, 4000);
+}
+function loadDemo() {
+  const d = new Date(); const ago = (m, day) => { const x = new Date(d.getFullYear(), d.getMonth() - m, day || 12); return x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate()); };
+  const id = uid();
+  const v = {id, name: "Peugeot 301 (exemple)", plate: "00123 119 31", year: "2019", fuel: "Diesel", psiF: 2.3, psiR: 2.3,
+    plan: DEFAULT_PLAN.map(p => Object.assign({}, p)), odoLog: [], tires: {date: ago(0, 1), fl: 2.3, fr: 2.2, rl: 2.0, rr: 2.3}, lastSession: null};
+  setOdo(v, 84200, "exemple");
+  state = Object.assign(blank(), {vehicles: [v], activeId: id, demo: true, owner: state.owner, currency: state.currency || "DA"});
+  const S = (type, m, km, cost) => state.services.push({id: uid(), vid: id, type, date: ago(m), km, cost, notes: ""});
+  S("Vidange moteur", 8, 76400, 9500); S("Filtre à air", 8, 76400, 2200); S("Plaquettes de frein", 14, 68000, 14000);
+  S("Contrôle technique", 11, 71000, 3000); S("Assurance", 5, null, 42000); S("Batterie", 30, 40000, 16000);
+  [["Carburant", 0, 4500], ["Carburant", 1, 5200], ["Carburant", 2, 4900], ["Péage et parking", 1, 800], ["Réparation", 3, 6500]].forEach(e => state.expenses.push({id: uid(), vid: id, date: ago(e[1], 5), cat: e[0], amount: e[2], note: ""}));
+  save();
+}
+function act(a, el) {
+  const v = activeV(); const ds = el.dataset;
+  switch (a) {
+    case "close": closeSheet(); break;
+    case "vehicles": state.vehicles.length ? vehiclesSheet() : vehicleSheet(null); break;
+    case "pick-vehicle": state.activeId = ds.id; save(); closeSheet(); render(); break;
+    case "add-vehicle": vehicleSheet(null); break;
+    case "edit-vehicle": vehicleSheet(state.vehicles.find(x => x.id === ds.id)); break;
+    case "del-vehicle": armed(el, () => {
+      state.vehicles = state.vehicles.filter(x => x.id !== ds.id); state.services = state.services.filter(s => s.vid !== ds.id); state.expenses = state.expenses.filter(s => s.vid !== ds.id);
+      state.activeId = state.vehicles[0] ? state.vehicles[0].id : null; if (!state.vehicles.length) state.demo = false; closeSheet(); save(); render(); }); break;
+    case "demo": loadDemo(); render(); break;
+    case "wipe": armed(el, () => { state = Object.assign(blank(), {currency: state.currency, owner: state.owner}); save(); render(); }); break;
+    case "goplan": sub = "planning"; break;
+    case "odo": odoSheet(); break;
+    case "owner-edit": ownerSheet(); break;
+    case "del-owner": armed(el, () => { state.owner = null; closeSheet(); save(); render(); }); break;
+    case "fuel-add": expenseSheet(null); break;
+    case "doc-add": docSheet(ds.sid || ""); break;
+    case "doc-view": docView(ds.id); break;
+    case "doc-del": armed(el, () => { state.docs = state.docs.filter(d => d.id !== ds.id); IDB.del(ds.id).catch(() => {}); closeSheet(); save(); render(); }); break;
+    case "notif-on": notifOn(); break;
+    case "ics": exportIcs(); break;
+    case "export-json": exportJson(); break;
+    case "export-csv": saveFile("carnet-auto-" + norm(v.name).replace(/ /g, "-") + ".csv", buildCsv(v), "text/csv"); break;
+    case "import-ok": if (pendingImport) { const ph = pendingImport.photos || {}; delete pendingImport.photos; state = Object.assign(blank(), pendingImport); pendingImport = null; Object.keys(ph).forEach(id => { try { IDB.put(id, dataToBlob(ph[id])).catch(() => {}); } catch (e) {} }); save(); closeSheet(); plusMsg = "Sauvegarde restaurée."; render(); } break;
+    case "plan-adapt": adaptPlan(v); break;
+    case "sale-pdf": salePdf(v); break;
+    case "q-pick": quick = {type: ds.t, done: "", parts: partsFor(v, ds.t), next: nextDefault(v, ds.t), km: String(curKm(v)), date: todayISO(), notes: "", lastId: "", garage: quick.garage}; render(); setTimeout(() => { const k = $("#q-km"); if (k) { k.focus(); k.select(); } }, 30); break;
+    case "q-change": case "q-cancel": quick.type = ""; render(); if (a === "q-change") setTimeout(() => { const s = $("#q-search"); if (s) s.focus(); }, 30); break;
+    case "q-usekm": { const k = $("#q-km"); if (k && v) { quick.km = String(curKm(v)); k.value = quick.km; updateNextHint(); } break; }
+    case "q-addline": addLine(); break;
+    case "inv": { const sv = state.services.find(x => x.id === ds.id); if (sv) showInvoice(sv); break; }
+    case "inv-pdf": invPdf(); break;
+    case "inv-copy": invCopy(); break;
+    case "q-delline": quick.parts.splice(+ds.i, 1); renderParts(); break;
+    case "add-service": serviceSheet(null); break;
+    case "edit-service": serviceSheet(state.services.find(s => s.id === ds.id)); break;
+    case "del-service": armed(el, () => { state.services = state.services.filter(s => s.id !== ds.id); closeSheet(); save(); render(); }); break;
+    case "add-expense": expenseSheet(null); break;
+    case "edit-expense": expenseSheet(state.expenses.find(s => s.id === ds.id)); break;
+    case "del-expense": armed(el, () => { state.expenses = state.expenses.filter(s => s.id !== ds.id); closeSheet(); save(); render(); }); break;
+    case "sub": sub = ds.s; render(); break;
+    case "plan-done": {
+      const it = v.plan[+ds.i];
+      openSheet(it.type, `<div class="btns"><button class="btn primary" data-act="plan-mark" data-i="${ds.i}">Marquer comme fait</button><button class="btn" data-act="plan-edit" data-i="${ds.i}">Modifier l'intervalle</button></div>`); break; }
+    case "plan-mark": closeSheet(); serviceSheet(null, v.plan[+ds.i].type); break;
+    case "plan-edit": planSheet(+ds.i); break;
+    case "plan-add": planSheet(null); break;
+    case "plan-del": armed(el, () => { v.plan.splice(+ds.i, 1); closeSheet(); save(); render(); }); break;
+    case "tires": tireSheet(); break;
+    case "obd-connect": obdConnect(); break;
+    case "obd-stop": obdFinish("Déconnecté. Le kilométrage a été enregistré."); break;
+  }
+}
+document.addEventListener("click", e => {
+  if (e.target.id === "sheet") return closeSheet();
+  const b = e.target.closest("[data-act]"); if (b) act(b.dataset.act, b);
+});
+document.addEventListener("change", e => {
+  if (e.target.dataset && e.target.dataset.vf) vfSync(e.target.name);
+  if (e.target.dataset && e.target.dataset.due) { const v = activeV(); if (v) { v.dues = v.dues || {}; v.dues[e.target.dataset.due] = e.target.value; save(); render(); } }
+  if (e.target.id === "imp") { importFile(e.target.files[0]); e.target.value = ""; }
+  if (e.target.dataset && e.target.dataset.setting === "currency") { state.currency = e.target.value.trim() || "DA"; save(); render(); }
+  if (e.target.dataset && e.target.dataset.setting === "palette") { state.palette = e.target.value; save(); render(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sheet").hidden) closeSheet(); });
+
+route();
+initDb();
+/* écran d'accueil : salutation en grand, puis disparition */
+(function splash() {
+  if (!state.owner) return;
+  const h = new Date().getHours(), el = document.createElement("div");
+  el.id = "splash"; el.setAttribute("role", "status");
+  el.innerHTML = `<small>${h >= 18 || h < 5 ? "Bonsoir" : "Bonjour"}</small><b>${esc(ownerLabel())}</b>`;
+  document.body.appendChild(el);
+  let done = false;
+  const end = () => {
+    if (done) return; done = true; el.classList.add("out");
+    setTimeout(() => { el.remove(); if (!activeV() && state.owner && $("#sheet").hidden) vehicleSheet(null); }, 650);
+  };
+  el.addEventListener("click", end); setTimeout(end, 2400);
+  setTimeout(notifyDue, 3500);
+})();
+try { if (window.claude && window.claude.use) window.claude.use("downloads").then(x => { if (x) dl = x; }).catch(() => {}); } catch (e) {}
+</script>
+
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}</script>
+</body></html>
