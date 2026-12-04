@@ -158,6 +158,9 @@ form{display:grid;gap:12px}
 .inv .r{text-align:right;font-variant-numeric:tabular-nums}
 .inv tfoot td{font-weight:700;font-size:1rem;border-bottom:0;padding-top:10px}
 .greet{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 -2px}
+.greet{align-items:flex-start;margin-top:4px}
+.greet-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-shrink:0;max-width:52%}
+.greet-actions .theme-pick{color:var(--ink);text-overflow:ellipsis}
 .greet b{display:block;font:700 1.35rem/1.15 var(--display);letter-spacing:.01em}
 .greet small{color:var(--muted);font-size:.8rem}
 .welcome{margin-top:18px}.welcome form{display:grid;gap:12px}
@@ -402,7 +405,7 @@ const ownerLabel = () => state.owner ? [state.owner.civ, String(state.owner.nom)
 function greetHtml() {
   if (!state.owner) return "";
   const h = new Date().getHours();
-  return `<div class="greet"><div><small>${h >= 18 || h < 5 ? "Bonsoir" : "Bonjour"}</small><b>${esc(ownerLabel())}</b></div><button class="btn sm" data-act="owner-edit">Mon profil</button></div>`;
+  return `<div class="greet"><div><small>${h >= 18 || h < 5 ? "Bonsoir" : "Bonjour"}</small><b>${esc(ownerLabel())}</b></div><div class="greet-actions"><button class="btn sm" data-act="owner-edit">Mon profil</button><select class="btn sm theme-pick" aria-label="Thème" data-setting="palette">${PALETTES.map(p => `<option value="${p[0]}"${(state.palette || "orange") === p[0] ? " selected" : ""}>Thème : ${p[1]}</option>`).join("")}</select></div></div>`;
 }
 function ownerFields(o) {
   o = o || {};
