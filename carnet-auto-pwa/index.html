@@ -659,9 +659,10 @@ function shrink(file) {
 }
 function docSheet(sid) {
   openSheet("Ajouter une photo", `<form>${fld("Type de document", "type", sid ? "Facture" : "Carte grise", {type: "select", options: DOC_TYPES})}
-    <div class="field"><label for="d-file">Photo ou image</label><input id="d-file" name="file" type="file" accept="image/*"></div>
+    <div class="field"><label for="d-cam">Prendre une photo</label><input id="d-cam" type="file" accept="image/*" capture="environment"></div>
+    <div class="field"><label for="d-file">Ou choisir une image existante</label><input id="d-file" name="file" type="file" accept="image/*"></div>
     <p class="muted small" style="margin:0">La photo est enregistrée sur cet appareil uniquement.</p>${formEnd()}</form>`, f => {
-    const file = $("#d-file").files[0]; if (!file) return "Choisissez une photo.";
+    const file = $("#d-cam").files[0] || $("#d-file").files[0]; if (!file) return "Choisissez une photo.";
     const v = activeV(), id = uid(), type = f.type;
     shrink(file).then(b => IDB.put(id, b)).then(() => { state.docs.push({id, vid: v.id, type, date: todayISO(), sid: sid || ""}); save(); plusMsg = "Photo enregistrée sur cet appareil."; render(); })
       .catch(() => { plusMsg = "Impossible d'enregistrer la photo sur cet appareil."; render(); });
