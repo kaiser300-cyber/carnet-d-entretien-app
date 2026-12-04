@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B1F2A"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Carnet Auto"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" href="favicon.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B1F2A"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Carnet Auto"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Carnet Auto</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -445,7 +445,7 @@ function viewTableau() {
   const sess = v.lastSession;
   return `${g}${demoBanner()}
   <section class="card hero">
-    <div class="row"><div><h1 class="vname">${esc(v.name)}</h1><div class="muted small">${[v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).map(esc).join(" · ")}</div></div>
+    <div class="row"><div><h1 class="vname">${esc(v.name)}</h1><div class="muted small">${[v.finition, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).map(esc).join(" · ")}</div></div>
       ${v.plate ? `<span class="plate">${esc(v.plate)}</span>` : ""}</div>
     <div>${odoHtml(v.odo)}<div class="muted small" style="margin-top:6px">Relevé du ${fmtDate(v.odoDate)}</div></div>
     <div class="btns"><button class="btn primary" data-act="odo">Mettre à jour le kilométrage</button></div>
@@ -811,7 +811,7 @@ function closeSheet() { $("#sheet").hidden = true; sheetSubmit = null; }
 function fld(label, name, val, opts) {
   opts = opts || {};
   const t = opts.type || "text";
-  if (t === "select") return `<div class="field"><label for="f-${name}">${label}</label><select id="f-${name}" name="${name}">${opts.options.map(o => `<option${o === val ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
+  if (t === "select") return `<div class="field"><label for="f-${name}">${label}</label><select id="f-${name}" name="${name}"${opts.attrs ? " " + opts.attrs : ""}>${opts.options.map(o => `<option${o === val ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
   if (t === "textarea") return `<div class="field"><label for="f-${name}">${label}</label><textarea id="f-${name}" name="${name}" rows="2">${esc(val)}</textarea></div>`;
   return `<div class="field"><label for="f-${name}">${label}</label><input id="f-${name}" name="${name}" type="${t}" value="${esc(val)}"${opts.attrs ? " " + opts.attrs : ""}></div>`;
 }
@@ -828,7 +828,7 @@ document.addEventListener("submit", e => {
 });
 const num = s => { const n = parseFloat(String(s).replace(",", ".")); return isNaN(n) ? null : n; };
 
-/* ---------- catalogue véhicules ---------- */
+/* ---------- catalogue véhicules (marques > modèles > finitions + motorisations) ---------- */
 const GRP = {
   RN: {e: "0.9 TCe 90,1.0 SCe 65,1.2 16V 75,1.2 TCe 100,1.3 TCe 140,1.6 16V 110", d: "1.5 dCi 75,1.5 dCi 90,1.5 dCi 110,1.9 dCi 130"},
   PSA: {e: "1.0 VTi 68,1.2 PureTech 82,1.2 PureTech 110,1.2 PureTech 130,1.6 VTi 120,1.6 THP 156", d: "1.4 HDi 68,1.6 HDi 92,1.6 BlueHDi 100,1.6 BlueHDi 120,2.0 BlueHDi 150"},
@@ -843,309 +843,51 @@ const GRP = {
   LX: {e: "2.0 Turbo,3.0 V6 Turbo,4.0 V8 Biturbo,5.2 V10,6.5 V12", d: "3.0 V6 TDI,4.0 V8 TDI"}
 };
 const GEN = {e: "1.0,1.2,1.4,1.5,1.6,1.8,2.0,2.5,3.0", d: "1.5 diesel,1.6 diesel,2.0 diesel"};
-const HYB = "1.5 Hybrid,1.8 Hybrid 122,2.0 Hybrid 184,1.6 PHEV 225";
-const ELE = "Électrique 35 kWh,Électrique 40 kWh,Électrique 50 kWh,Électrique 60 kWh,Électrique 75 kWh";
-const BRANDS = {
-  "Renault": ["RN", "Clio,Symbol,Captur,Kadjar,Mégane,Kangoo,Express,Master,Trafic,Arkana,Austral,Koleos,Talisman,Twingo,Fluence,Scénic,Zoe,Duster"],
-  "Peugeot": ["PSA", "208,301,2008,206,207,108,308,3008,5008,408,508,Partner,Expert,Boxer,Rifter,Traveller,Landtrek,307,407"],
-  "Citroën": ["PSA", "C-Elysée,C3,C3 Aircross,C4,C4 Cactus,C5 Aircross,C1,C5,Berlingo,Jumpy,Jumper,Nemo,Spacetourer,Saxo,Xsara Picasso"],
-  "Dacia": ["RN", "Logan,Sandero,Sandero Stepway,Duster,Dokker,Lodgy,Jogger,Spring"],
-  "Fiat": ["FI", "Tipo,500,Panda,Punto,Doblo,Fiorino,Ducato,500X,Uno,Palio,Linea,Siena,Albea,Scudo,Talento,Strada,Fullback"],
-  "Volkswagen": ["VAG", "Golf,Polo,Tiguan,Passat,Caddy,T-Roc,T-Cross,Jetta,Touareg,Transporter,Crafter,Amarok,Arteon,Taigo,Touran,Sharan,Up!,Lupo,Bora,ID.3,ID.4"],
-  "Seat": ["VAG", "Ibiza,Leon,Arona,Ateca,Tarraco,Toledo,Cordoba,Altea,Mii,Alhambra"],
-  "Škoda": ["VAG", "Octavia,Fabia,Rapid,Superb,Kodiaq,Kamiq,Karoq,Scala,Yeti,Roomster"],
-  "Hyundai": ["KH", "Accent,i10,Grand i10,i20,i30,Elantra,Tucson,Creta,Santa Fe,Kona,Sonata,Venue,Bayon,H-1,ix35,HR,Porter"],
-  "Kia": ["KH", "Picanto,Rio,Cerato,Sportage,Sorento,Seltos,Stonic,Soul,Carnival,K5,Sonet,Carens"],
-  "Toyota": ["JP", "Yaris,Corolla,Hilux,Land Cruiser,Fortuner,RAV4,Auris,Avensis,Camry,Prado,Hiace,Rush,Raize,C-HR,Starlet,Agya"],
-  "Chery": ["CN", "Tiggo 2,Tiggo 2 Pro,Tiggo 3,Tiggo 4,Tiggo 4 Pro,Tiggo 7,Tiggo 7 Pro,Tiggo 8,Tiggo 8 Pro,Arrizo 5,Arrizo 6,QQ,Eastar,A3,J3"],
-  "Geely": ["CN", "Emgrand,Emgrand 7,Coolray,Azkarra,GX3 Pro,Okavango,Monjaro,Atlas,Tugella,Geometry C"],
-  "JAC": ["CN", "J2,J3,J4,J5,S2,S3,S4,S5,S7,JS4,JS6,JS8,T6,T8,T9,Refine,iEV7s"],
-  "BAIC": ["CN", "X25,X35,X55,X7,D20,BJ30,BJ40,Beijing U5"],
-  "DFSK": ["CN", "Glory 330,Glory 500,Glory 560,Glory 580,Fengon 500,Mini Truck,EC35"],
-  "Dongfeng": ["CN", "AX7,Rich,Rich 6,Glory 500,Glory 580,S30,H30 Cross,Aeolus,Fengon,Mage"],
-  "Foton": ["CN", "Tunland,Gratour,Toano,View,Sauvana,Aumark"],
-  "BYD": ["CN", "F3,Atto 3,Dolphin,Seal,Seagull,Han,Tang,Song Plus,Yuan Plus"],
-  "MG": ["CN", "MG3,MG5,MG6,ZS,HS,RX5,MG4,Marvel R"],
-  "Haval": ["CN", "H2,H6,Jolion,Dargo,H9,H5"],
-  "GWM (Great Wall)": ["CN", "Wingle 5,Wingle 7,Poer,Tank 300,Tank 500,Ora"],
-  "Jetour": ["CN", "X70,X70 Plus,X90,X90 Plus,Dashing,T2"],
-  "Omoda": ["CN", "C5,E5"], "Jaecoo": ["CN", "J7,J8"],
-  "Changan": ["CN", "CS15,CS35,CS35 Plus,CS55 Plus,CS75,CS85,Alsvin,Eado,Hunter,UNI-T,UNI-K,UNI-V,X5 Plus"],
-  "FAW": ["CN", "Besturn B50,Besturn B70,Bestune T55,Bestune T77,Bestune T99,X40,Jiefang"],
-  "JMC": ["CN", "Vigus,Vigus Pro,Teshun,Carrying,Baodian"],
-  "Lifan": ["CN", "520,620,Smily,Solano,X50,X60,X70"], "Zotye": ["CN", "Z100,Z300,T600,Nomad"],
-  "Brilliance": ["CN", "H230,H330,V3,FRV"], "Hongqi": ["CN", "H5,H9,HS5,HS7,E-HS9"],
-  "Exeed": ["CN", "TXL,VX,LX"], "SWM": ["CN", "G01,G05,X7"], "Gonow": ["CN", "GX6,Troy"],
-  "Maxus": ["CN", "T60,D90,G10,V80,eDeliver"], "GAC": ["CN", "GS3,GS4,GS8,Emkoo"],
-  "Zeekr": ["CN", "001,009,X"], "Lynk & Co": ["CN", "01,05,09"], "XPeng": ["CN", "P7,G6,G9"],
-  "Abarth": ["FI", "500,595,695"], "Alfa Romeo": ["AL", "MiTo,Giulietta,Giulia,Stelvio,Tonale,147,159"],
-  "Alpine": ["RN", "A110,A290"], "Audi": ["VAG", "A3,A4,A1,A5,A6,A7,A8,Q2,Q3,Q5,Q7,Q8,TT,e-tron"],
-  "Bentley": ["LX", "Continental GT,Bentayga,Flying Spur"], "BMW": ["DE", "Série 1,Série 2,Série 3,Série 4,Série 5,Série 7,X1,X2,X3,X5,X6"],
-  "Bugatti": ["LX", "Veyron,Chiron"], "Chevrolet": ["", "Spark,Aveo,Cruze,Optra,Captiva,Sail,Trax,Onix"],
-  "Cupra": ["VAG", "Formentor,Leon,Born,Ateca"], "DS": ["PSA", "DS 3,DS 4,DS 5,DS 7,DS 9"],
-  "Ferrari": ["LX", "488,F8,Roma,Portofino,296,SF90"], "Ford": ["FO", "Fiesta,Focus,Kuga,Ranger,Transit,Puma,EcoSport,Mondeo"],
-  "Honda": ["JP", "Civic,Accord,CR-V,Jazz,HR-V"], "Isuzu": ["JP", "D-Max,MU-X,NLR"],
-  "Jeep": ["", "Renegade,Compass,Wrangler,Cherokee,Grand Cherokee"], "Lamborghini": ["LX", "Urus,Huracán,Aventador"],
-  "Lancia": ["FI", "Ypsilon,Delta"], "Land Rover": ["", "Defender,Discovery,Range Rover,Range Rover Sport,Evoque,Freelander"],
-  "Lexus": ["JP", "IS,ES,NX,RX,LX"], "Mahindra": ["", "Scorpio,XUV500,Pik-Up"],
-  "Maserati": ["LX", "Ghibli,Levante,Quattroporte,Grecale"], "Mazda": ["JP", "2,3,6,CX-3,CX-30,CX-5"],
-  "Mercedes-Benz": ["DE", "Classe A,Classe B,Classe C,Classe E,Classe S,CLA,GLA,GLC,GLE,Classe G,Vito,Sprinter"],
-  "Mini": ["DE", "Cooper,Countryman,Clubman"], "Mitsubishi": ["JP", "L200,Pajero,Outlander,ASX,Eclipse Cross,Attrage,Mirage,Lancer"],
-  "Nissan": ["JP", "Sunny,Micra,Note,Juke,Qashqai,X-Trail,Kicks,Navara,Patrol,Almera"],
-  "Opel": ["FO", "Corsa,Astra,Mokka,Insignia,Crossland,Grandland,Vivaro"], "Porsche": ["LX", "911,Cayenne,Macan,Panamera,Taycan"],
-  "SsangYong (KGM)": ["", "Tivoli,Korando,Rexton,Actyon"], "Subaru": ["JP", "Impreza,Forester,XV,Outback"],
-  "Suzuki": ["JP", "Swift,Celerio,Alto,Dzire,Vitara,Ertiga,Baleno,Jimny,S-Presso,Ciaz"], "Tata": ["", "Indica,Indigo,Xenon,Ace"],
-  "Volvo": ["", "S60,S90,V40,XC40,XC60,XC90"], "Iveco": ["FI", "Daily"]
-};
-const MO = { /* "Marque Modèle": "essence|diesel|hybride|électrique" (liste vide = non proposé) */
-  "Renault Clio": "1.2 16V 75,0.9 TCe 90,1.0 TCe 90,1.2 TCe 120,1.3 TCe 130|1.5 dCi 75,1.5 dCi 90,1.5 Blue dCi 85,1.5 Blue dCi 100|1.6 E-Tech 140|",
-  "Renault Symbol": "1.2 16V 75,1.6 16V 112|1.5 dCi 75,1.5 dCi 85,1.5 dCi 90||",
-  "Renault Captur": "0.9 TCe 90,1.2 TCe 120,1.3 TCe 130,1.3 TCe 140,1.3 TCe 155|1.5 dCi 90,1.5 dCi 110,1.5 Blue dCi 115|1.6 E-Tech Plug-in 160|",
-  "Renault Kadjar": "1.2 TCe 130,1.3 TCe 140,1.3 TCe 160|1.5 dCi 110,1.6 dCi 130,1.7 Blue dCi 150||",
-  "Renault Mégane": "1.2 TCe 115,1.3 TCe 140,1.6 16V 110,1.6 TCe 205|1.5 dCi 90,1.5 dCi 110,1.6 dCi 130,1.7 Blue dCi 150||",
-  "Renault Kangoo": "1.6 16V 105,1.2 TCe 115|1.5 dCi 75,1.5 dCi 90,1.5 dCi 110,1.5 Blue dCi 95||",
-  "Renault Express": "1.3 TCe 100,1.6 16V 82|1.5 dCi 75,1.5 dCi 90,1.5 Blue dCi 75||",
-  "Renault Master": "|2.3 dCi 100,2.3 dCi 130,2.3 dCi 145,2.3 Blue dCi 150||",
-  "Renault Trafic": "1.6 TCe 120|1.6 dCi 95,1.6 dCi 120,2.0 dCi 120||",
-  "Renault Arkana": "1.3 TCe 140,1.3 TCe 160||1.6 E-Tech Hybrid 145|",
-  "Renault Austral": "1.2 TCe 130,1.3 TCe 160||1.2 E-Tech Full Hybrid 200|",
-  "Renault Koleos": "2.5 171|1.6 dCi 130,2.0 dCi 175||",
-  "Renault Talisman": "1.6 TCe 150,1.6 TCe 200|1.6 dCi 130,1.7 Blue dCi 150,2.0 Blue dCi 160||",
-  "Renault Twingo": "1.0 SCe 65,0.9 TCe 90|||",
-  "Renault Fluence": "1.6 16V 110,2.0 16V 140|1.5 dCi 110,1.6 dCi 130||",
-  "Renault Scénic": "1.2 TCe 130,1.3 TCe 140|1.5 dCi 110,1.7 Blue dCi 120||",
-  "Renault Zoe": "|||Z.E. 40 (41 kWh),R110 (52 kWh),R135 (52 kWh)",
-  "Renault Duster": "1.6 16V 110|1.5 dCi 110||",
-  "Dacia Logan": "1.0 SCe 73,1.2 16V 75,1.4 MPI 75,1.6 MPI 85,1.0 TCe 100|1.5 dCi 75,1.5 dCi 90,1.5 Blue dCi 95||",
-  "Dacia Sandero": "1.0 SCe 73,1.2 16V 75,0.9 TCe 90,1.0 TCe 90,1.0 TCe 100 GPL|1.5 dCi 75,1.5 dCi 90||",
-  "Dacia Sandero Stepway": "1.0 SCe 73,1.2 16V 75,0.9 TCe 90,1.0 TCe 90,1.0 TCe 100 GPL|1.5 dCi 75,1.5 dCi 90||",
-  "Dacia Duster": "1.6 SCe 115,1.0 TCe 100,1.3 TCe 130|1.5 dCi 90,1.5 dCi 110,1.5 Blue dCi 115|1.6 Hybrid 140|",
-  "Dacia Dokker": "1.6 SCe 85,1.2 TCe 115|1.5 dCi 75,1.5 dCi 90||",
-  "Dacia Lodgy": "1.6 SCe 85,1.2 TCe 115|1.5 dCi 90,1.5 dCi 110||",
-  "Dacia Jogger": "1.0 TCe 110,1.0 Eco-G 100||1.6 Hybrid 140|",
-  "Dacia Spring": "|||Spring 27 kWh",
-  "Peugeot 208": "1.0 VTi 68,1.2 VTi 82,1.2 PureTech 75,1.2 PureTech 82,1.2 PureTech 100,1.2 PureTech 130,1.6 VTi 120|1.4 HDi 68,1.6 HDi 92,1.6 BlueHDi 100,1.5 BlueHDi 100||e-208 50 kWh",
-  "Peugeot 301": "1.2 PureTech 82,1.6 VTi 115|1.6 HDi 92,1.6 BlueHDi 100||",
-  "Peugeot 2008": "1.2 PureTech 82,1.2 PureTech 110,1.2 PureTech 130,1.6 VTi 120|1.6 HDi 92,1.6 BlueHDi 100,1.5 BlueHDi 100,1.5 BlueHDi 130||e-2008 50 kWh",
-  "Peugeot 206": "1.1 60,1.4 75,1.6 16V 110|1.4 HDi 68,1.6 HDi 90||",
-  "Peugeot 207": "1.4 75,1.4 VTi 95,1.6 VTi 120|1.4 HDi 68,1.6 HDi 92||",
-  "Peugeot 108": "1.0 VTi 68,1.2 PureTech 82||||",
-  "Peugeot 307": "1.6 16V 110,2.0 16V 140|1.4 HDi 68,1.6 HDi 90,2.0 HDi 136||",
-  "Peugeot 308": "1.2 PureTech 130,1.6 VTi 120,1.6 THP 156|1.6 HDi 92,1.6 BlueHDi 120,1.5 BlueHDi 130||",
-  "Peugeot 3008": "1.2 PureTech 130,1.6 THP 165|1.5 BlueHDi 130,1.6 BlueHDi 120,2.0 BlueHDi 150|1.6 Hybrid 225|",
-  "Peugeot 5008": "1.2 PureTech 130,1.6 THP 165|1.5 BlueHDi 130,1.6 BlueHDi 120,2.0 BlueHDi 150||",
-  "Peugeot 408": "1.2 PureTech 130||1.6 Hybrid 225|",
-  "Peugeot 407": "1.8 16V 125,2.0 16V 140|1.6 HDi 110,2.0 HDi 136||",
-  "Peugeot 508": "1.6 PureTech 180|1.5 BlueHDi 130,2.0 BlueHDi 160|1.6 Hybrid 225|",
-  "Peugeot Partner": "1.6 16V 109,1.6 VTi 120|1.6 HDi 75,1.6 HDi 92,1.5 BlueHDi 100,1.6 BlueHDi 100||",
-  "Peugeot Expert": "|1.6 HDi 90,2.0 HDi 120,1.5 BlueHDi 120,2.0 BlueHDi 120,2.0 BlueHDi 150||",
-  "Peugeot Boxer": "|2.0 BlueHDi 130,2.2 HDi 130,2.2 BlueHDi 140||",
-  "Peugeot Rifter": "1.2 PureTech 110|1.5 BlueHDi 100,1.5 BlueHDi 130||",
-  "Peugeot Traveller": "|1.5 BlueHDi 120,2.0 BlueHDi 150||",
-  "Citroën C-Elysée": "1.2 PureTech 82,1.6 VTi 115|1.6 HDi 92,1.6 BlueHDi 100||",
-  "Citroën C3": "1.2 PureTech 68,1.2 PureTech 82,1.2 PureTech 110,1.4 VTi 95|1.4 HDi 70,1.6 BlueHDi 75,1.5 BlueHDi 100||",
-  "Citroën C3 Aircross": "1.2 PureTech 82,1.2 PureTech 110,1.2 PureTech 130|1.5 BlueHDi 100,1.5 BlueHDi 120||",
-  "Citroën C4": "1.2 PureTech 130,1.6 VTi 120|1.6 HDi 92,1.5 BlueHDi 110,1.6 BlueHDi 120||ë-C4 50 kWh",
-  "Citroën C4 Cactus": "1.2 PureTech 82,1.2 PureTech 110|1.6 BlueHDi 100,1.5 BlueHDi 100||",
-  "Citroën C5 Aircross": "1.2 PureTech 130,1.6 PureTech 180|1.5 BlueHDi 130,2.0 BlueHDi 180|1.6 Hybrid 225|",
-  "Citroën C1": "1.0 VTi 68,1.2 PureTech 82||||",
-  "Citroën C5": "1.6 THP 156,2.0 16V 140|1.6 HDi 110,2.0 HDi 140||",
-  "Citroën Berlingo": "1.2 PureTech 110,1.6 VTi 120|1.6 HDi 75,1.6 HDi 90,1.5 BlueHDi 100,1.5 BlueHDi 130||",
-  "Citroën Jumpy": "|1.6 HDi 90,2.0 BlueHDi 120,2.0 BlueHDi 150||",
-  "Citroën Jumper": "|2.2 HDi 130,2.2 BlueHDi 140||",
-  "Citroën Nemo": "1.4 75|1.3 HDi 75||",
-  "Citroën Saxo": "1.1 60,1.4 75,1.6 VTS 120|1.5 D 57||",
-  "Fiat Tipo": "1.4 16V 95,1.6 16V 110|1.3 Multijet 95,1.6 Multijet 120||",
-  "Fiat 500": "0.9 TwinAir 85,1.2 8V 69,1.4 16V 100|1.3 Multijet 75,1.3 Multijet 95|1.0 Mild Hybrid 70|",
-  "Fiat 500X": "1.0 FireFly 120,1.4 MultiAir 140|1.6 Multijet 120,2.0 Multijet 140||",
-  "Fiat Panda": "0.9 TwinAir 85,1.2 8V 69|1.3 Multijet 75|1.0 Mild Hybrid 70|",
-  "Fiat Punto": "1.2 8V 69,1.4 8V 77,1.4 T-Jet 120|1.3 Multijet 75,1.3 Multijet 90,1.6 Multijet 120||",
-  "Fiat Doblo": "1.4 95,1.6 16V 110|1.3 Multijet 90,1.6 Multijet 105,1.6 Multijet 120||",
-  "Fiat Fiorino": "1.4 77|1.3 Multijet 75,1.3 Multijet 80||",
-  "Fiat Ducato": "|2.0 Multijet 115,2.3 Multijet 130,2.3 Multijet 150,3.0 Multijet 180||",
-  "Fiat Linea": "1.4 16V 95,1.4 T-Jet 120|1.3 Multijet 90,1.6 Multijet 105||",
-  "Fiat Fullback": "|2.4 D 150,2.4 D 180||",
-  "Fiat Talento": "|1.6 Multijet 120,2.0 Multijet 145||",
-  "Volkswagen Golf": "1.0 TSI 110,1.2 TSI 105,1.4 TSI 125,1.4 TSI 150,1.5 TSI 130,1.5 TSI 150,2.0 GTI 245|1.6 TDI 90,1.6 TDI 105,1.6 TDI 115,2.0 TDI 115,2.0 TDI 150|1.4 GTE 204|e-Golf 35 kWh",
-  "Volkswagen Polo": "1.0 MPI 75,1.0 TSI 95,1.0 TSI 110,1.2 TSI 90,1.2 TSI 110,1.4 16V 85|1.4 TDI 80,1.6 TDI 90,1.6 TDI 95||",
-  "Volkswagen Tiguan": "1.4 TSI 125,1.4 TSI 150,1.5 TSI 150,2.0 TSI 180|2.0 TDI 115,2.0 TDI 150,2.0 TDI 190||",
-  "Volkswagen Passat": "1.4 TSI 150,1.8 TSI 180,2.0 TSI 220|1.6 TDI 120,2.0 TDI 150,2.0 TDI 190||",
-  "Volkswagen Caddy": "1.2 TSI 105,1.4 TSI 125|1.6 TDI 75,1.6 TDI 102,2.0 TDI 102,2.0 TDI 122||",
-  "Volkswagen T-Roc": "1.0 TSI 115,1.5 TSI 150|1.6 TDI 115,2.0 TDI 150||",
-  "Volkswagen T-Cross": "1.0 TSI 95,1.0 TSI 115|1.6 TDI 95||",
-  "Volkswagen Jetta": "1.4 TSI 122,1.6 MPI 105|1.6 TDI 105,2.0 TDI 140||",
-  "Volkswagen Touareg": "3.6 V6 280|3.0 V6 TDI 245,3.0 V6 TDI 286|3.0 eHybrid 462|",
-  "Volkswagen Transporter": "2.0 TSI 150|2.0 TDI 102,2.0 TDI 140,2.0 TDI 150||",
-  "Volkswagen Crafter": "|2.0 TDI 102,2.0 TDI 140,2.0 TDI 177||",
-  "Volkswagen Amarok": "|2.0 TDI 140,2.0 TDI 180,3.0 V6 TDI 224||",
-  "Volkswagen ID.3": "|||ID.3 58 kWh,ID.3 77 kWh",
-  "Volkswagen ID.4": "|||ID.4 52 kWh,ID.4 77 kWh",
-  "Seat Ibiza": "1.0 MPI 75,1.0 TSI 95,1.0 TSI 110,1.2 TSI 90,1.4 16V 85,1.6 MPI 105|1.4 TDI 80,1.6 TDI 90,1.6 TDI 95||",
-  "Seat Leon": "1.0 TSI 110,1.2 TSI 105,1.4 TSI 125,1.4 TSI 150,1.5 TSI 130,1.5 TSI 150,2.0 TSI Cupra 300|1.6 TDI 105,2.0 TDI 115,2.0 TDI 150||",
-  "Seat Arona": "1.0 TSI 95,1.0 TSI 110|1.6 TDI 95||",
-  "Seat Ateca": "1.0 TSI 115,1.4 TSI 150,1.5 TSI 150|1.6 TDI 115,2.0 TDI 150||",
-  "Seat Toledo": "1.2 TSI 90,1.2 TSI 110,1.4 TSI 125,1.6 MPI 105|1.6 TDI 90,1.6 TDI 105||",
-  "Seat Tarraco": "1.5 TSI 150,2.0 TSI 190|2.0 TDI 150,2.0 TDI 190||",
-  "Škoda Octavia": "1.2 TSI 105,1.4 TSI 125,1.4 TSI 150,1.5 TSI 150,1.6 MPI 110,1.8 TSI 180,2.0 TSI RS 245|1.6 TDI 105,1.6 TDI 115,2.0 TDI 150||",
-  "Škoda Fabia": "1.0 MPI 75,1.0 TSI 95,1.0 TSI 110,1.2 TSI 90,1.4 16V 86|1.4 TDI 80,1.4 TDI 90,1.6 TDI 90||",
-  "Škoda Rapid": "1.2 TSI 90,1.2 TSI 105,1.4 TSI 125,1.6 MPI 90,1.6 MPI 110|1.4 TDI 90,1.6 TDI 90,1.6 TDI 105||",
-  "Škoda Superb": "1.4 TSI 150,1.8 TSI 180,2.0 TSI 220,2.0 TSI 272|1.6 TDI 120,2.0 TDI 150,2.0 TDI 190|1.4 iV 218|",
-  "Škoda Kodiaq": "1.4 TSI 125,1.5 TSI 150,2.0 TSI 180,2.0 TSI 190|2.0 TDI 150,2.0 TDI 190||",
-  "Škoda Kamiq": "1.0 TSI 95,1.0 TSI 110|1.6 TDI 115||",
-  "Škoda Karoq": "1.0 TSI 115,1.5 TSI 150|1.6 TDI 115,2.0 TDI 150||",
-  "Škoda Scala": "1.0 TSI 95,1.0 TSI 110,1.5 TSI 150|1.6 TDI 115||",
-  "Hyundai Accent": "1.4 MPI 100,1.4 MPI 107,1.6 MPI 123,1.6 GDi 128|1.5 CRDi 110,1.6 CRDi 128||",
-  "Hyundai i10": "1.0 MPI 67,1.2 MPI 87,1.0 T-GDi 100|||",
-  "Hyundai Grand i10": "1.0 MPI 66,1.2 MPI 83|1.1 CRDi 71||",
-  "Hyundai i20": "1.0 T-GDi 100,1.2 MPI 84,1.4 MPI 100|1.1 CRDi 75,1.4 CRDi 90||",
-  "Hyundai i30": "1.0 T-GDi 120,1.4 MPI 100,1.4 T-GDi 140,1.6 MPI 128|1.6 CRDi 115,1.6 CRDi 136||",
-  "Hyundai Elantra": "1.6 MPI 128,2.0 MPI 152|1.6 CRDi 128||",
-  "Hyundai Tucson": "1.6 T-GDi 177,2.0 MPI 155,2.0 GDi 164|1.7 CRDi 115,2.0 CRDi 136,2.0 CRDi 185|1.6 T-GDi Hybrid 230|",
-  "Hyundai Creta": "1.5 MPI 115,1.6 MPI 123,1.6 GDi 128|1.5 CRDi 115,1.6 CRDi 128||",
-  "Hyundai Santa Fe": "2.4 GDi 185|2.0 CRDi 185,2.2 CRDi 197|1.6 T-GDi Hybrid 230|",
-  "Hyundai Kona": "1.0 T-GDi 120,1.6 T-GDi 177|1.6 CRDi 136|1.6 GDi Hybrid 141|Kona Electric 39 kWh,Kona Electric 64 kWh",
-  "Hyundai Sonata": "2.0 MPI 152,2.5 GDi 180|||",
-  "Hyundai H-1": "2.4 GDi 174|2.5 CRDi 136,2.5 CRDi 170||",
-  "Kia Picanto": "1.0 MPI 67,1.2 MPI 84,1.0 T-GDi 100|||",
-  "Kia Rio": "1.0 T-GDi 100,1.2 MPI 84,1.4 MPI 100,1.6 MPI 123|1.4 CRDi 90||",
-  "Kia Cerato": "1.6 MPI 128,2.0 MPI 150|1.6 CRDi 128||",
-  "Kia Sportage": "1.6 GDi 132,1.6 T-GDi 177,2.0 MPI 155|1.7 CRDi 115,1.7 CRDi 141,2.0 CRDi 185|1.6 T-GDi Hybrid 230|",
-  "Kia Sorento": "2.4 GDi 185,3.5 V6 280|2.2 CRDi 200|1.6 T-GDi Hybrid 230|",
-  "Kia Seltos": "1.5 MPI 115,1.6 MPI 123,1.6 T-GDi 177|1.5 CRDi 115||",
-  "Kia Stonic": "1.0 T-GDi 100,1.2 MPI 84,1.4 MPI 100|1.4 CRDi 90||",
-  "Toyota Yaris": "1.0 VVT-i 72,1.33 VVT-i 100,1.5 Dual VVT-i 106|1.4 D-4D 90|1.5 Hybrid 116,1.5 Hybrid 130|",
-  "Toyota Corolla": "1.6 VVT-i 132,1.8 VVT-i 140,2.0 Dynamic Force 170|1.4 D-4D 90|1.8 Hybrid 122,2.0 Hybrid 196|",
-  "Toyota Hilux": "2.7 VVT-i 166,4.0 V6 235|2.4 D-4D 150,2.5 D-4D 144,2.8 D-4D 204,3.0 D-4D 171||",
-  "Toyota Land Cruiser": "4.0 V6 276,4.6 V8 310|4.2 diesel 131,4.5 V8 D-4D 202,3.3 V6 D-4D 309||",
-  "Toyota Fortuner": "2.7 VVT-i 166|2.4 D-4D 150,2.8 D-4D 177||",
-  "Toyota RAV4": "2.0 VVT-i 152,2.5 VVT-i 203|2.2 D-4D 150|2.5 Hybrid 218|",
-  "Toyota Auris": "1.33 VVT-i 99,1.6 VVT-i 132|1.4 D-4D 90,1.6 D-4D 112|1.8 Hybrid 136|",
-  "Toyota Avensis": "1.8 VVT-i 147,2.0 VVT-i 152|2.0 D-4D 124,2.0 D-4D 143||",
-  "Toyota Camry": "2.5 VVT-i 181,3.5 V6 268||2.5 Hybrid 218|",
-  "Toyota Prado": "2.7 VVT-i 163,4.0 V6 282|2.8 D-4D 177,3.0 D-4D 173||",
-  "Toyota Hiace": "2.7 VVT-i 151|2.5 D-4D 102,2.5 D-4D 144,2.8 D-4D 177||",
-  "Toyota Rush": "1.5 VVT-i 105|||",
-  "Toyota C-HR": "1.2 Turbo 116||1.8 Hybrid 122,2.0 Hybrid 184|",
-  "Chery Tiggo 2": "1.5 106,1.5 CVT 106|||",
-  "Chery Tiggo 2 Pro": "1.5 VVT 108,1.5 Turbo 115|||",
-  "Chery Tiggo 3": "1.6 126,2.0 138|||",
-  "Chery Tiggo 4": "1.5 106,2.0 138|||",
-  "Chery Tiggo 4 Pro": "1.5 Turbo 115,1.5 Turbo 145|||",
-  "Chery Tiggo 7": "1.5 Turbo 147,2.0 138|||",
-  "Chery Tiggo 7 Pro": "1.5 Turbo 154,1.6 TGDI 186||1.5 Plug-in hybride 346|",
-  "Chery Tiggo 8": "1.5 Turbo 147,1.6 Turbo 186,2.0 Turbo 197|||",
-  "Chery Tiggo 8 Pro": "1.6 TGDI 190,2.0 TGDI 200||1.5 Plug-in hybride 346|",
-  "Chery Arrizo 5": "1.5 106,1.5 Turbo 154|||",
-  "Chery Arrizo 6": "1.5 Turbo 154|||",
-  "Chery QQ": "0.8 52,1.1 68|||",
-  "Geely Emgrand": "1.5 106,1.8 139|||",
-  "Geely Emgrand 7": "1.5 94,1.8 127|||",
-  "Geely Coolray": "1.5 122,1.5 Turbo 177|||",
-  "Geely GX3 Pro": "1.5 103|||",
-  "Geely Azkarra": "1.5 Turbo 177|||",
-  "Geely Monjaro": "2.0 Turbo 238|||",
-  "Geely Okavango": "2.0 Turbo 238|||",
-  "Geely Tugella": "2.0 Turbo 238|||",
-  "Changan Alsvin": "1.5 98|||",
-  "Changan CS35 Plus": "1.6 126,1.4 Turbo 158|||",
-  "Changan CS55 Plus": "1.5 Turbo 181|||",
-  "Changan CS75": "1.5 Turbo 178,1.5 Turbo 188,2.0 Turbo 233|||",
-  "Changan CS85": "2.0 Turbo 233|||",
-  "Changan UNI-T": "1.5 Turbo 177|||",
-  "Changan UNI-K": "2.0 Turbo 229|||",
-  "Changan UNI-V": "1.5 Turbo 188,2.0 Turbo 233|||",
-  "Changan X5 Plus": "1.5 Turbo 192,1.5 Turbo 188|||",
-  "Changan Eado": "1.6 126,1.4 Turbo 158|||",
-  "Haval Jolion": "1.5 Turbo 143|||",
-  "Haval H6": "1.5 Turbo 150,2.0 Turbo 197|||",
-  "Nissan Sunny": "1.5 16V 99,1.6 16V 117|||",
-  "Nissan Micra": "1.2 80,0.9 IG-T 90,1.0 IG-T 100|1.5 dCi 90||",
-  "Nissan Qashqai": "1.2 DIG-T 115,1.3 DIG-T 140,1.6 DIG-T 163|1.5 dCi 110,1.6 dCi 130||",
-  "Nissan Juke": "1.0 DIG-T 117,1.6 94|1.5 dCi 110||",
-  "Nissan X-Trail": "1.6 DIG-T 163,2.0 141,2.5 171|1.6 dCi 130,2.0 dCi 177||",
-  "Nissan Navara": "2.5 168|2.3 dCi 160,2.3 dCi 190,2.5 dCi 190||",
-  "Suzuki Swift": "1.0 BoosterJet 111,1.2 Dualjet 90,1.4 BoosterJet 140|1.3 DDiS 75||",
-  "Suzuki Celerio": "1.0 K10B 68|||",
-  "Suzuki Dzire": "1.2 Dualjet 90|||",
-  "Suzuki Vitara": "1.4 BoosterJet 140,1.6 VVT 120|1.6 DDiS 120||",
-  "Suzuki Jimny": "1.3 VVT 85,1.5 102|||",
-  "Suzuki Ertiga": "1.5 105|||",
-  "Suzuki Baleno": "1.0 BoosterJet 111,1.2 Dualjet 90|||",
-  "Mitsubishi L200": "|2.4 DI-D 150,2.5 DI-D 136,2.5 DI-D 178||",
-  "Mitsubishi Pajero": "3.0 V6 178,3.8 V6 250|3.2 DI-D 190||",
-  "Mitsubishi Outlander": "2.0 146,2.4 167|2.2 DI-D 150|2.4 PHEV 224|",
-  "Mitsubishi ASX": "1.6 117,2.0 150|1.6 DI-D 114||",
-  "Mitsubishi Attrage": "1.2 78|||",
-  "Isuzu D-Max": "|1.9 150,2.5 136,3.0 177||",
-  "Ford Fiesta": "1.0 EcoBoost 100,1.25 82,1.4 96,1.6 105|1.5 TDCi 75,1.5 TDCi 95||",
-  "Ford Focus": "1.0 EcoBoost 125,1.5 EcoBoost 150,1.6 105,1.6 Ti-VCT 125|1.5 TDCi 95,1.5 TDCi 120,2.0 TDCi 150||",
-  "Ford Kuga": "1.5 EcoBoost 150|1.5 TDCi 120,2.0 TDCi 150|2.5 PHEV 225|",
-  "Ford Ranger": "|2.0 EcoBlue 170,2.2 TDCi 160,3.2 TDCi 200||",
-  "Ford Transit": "|2.0 EcoBlue 130,2.0 EcoBlue 170,2.2 TDCi 125,2.2 TDCi 155||",
-  "Opel Corsa": "1.2 75,1.2 Turbo 100,1.2 Turbo 130,1.4 90|1.3 CDTI 75,1.5 D 100||",
-  "Opel Astra": "1.2 Turbo 130,1.4 Turbo 125,1.6 115|1.5 D 122,1.6 CDTI 110,1.6 CDTI 136||",
-  "Opel Mokka": "1.2 Turbo 130,1.4 Turbo 140|1.5 D 110,1.6 CDTI 136||",
-  "Mercedes-Benz Classe A": "A160 1.3 109,A180 1.3 136,A200 1.3 163|A180d 116,A200d 150||",
-  "Mercedes-Benz Classe C": "C180 1.5 156,C200 1.5 184,C300 2.0 258|C200d 160,C220d 194||",
-  "Mercedes-Benz Classe E": "E200 2.0 197,E300 2.0 258|E220d 194,E300d 245||",
-  "Mercedes-Benz Sprinter": "|2.1 CDI 114,2.1 CDI 143,2.1 CDI 163||",
-  "BMW Série 1": "116i 1.5 109,118i 1.5 140,120i 2.0 178|116d 116,118d 150,120d 190||",
-  "BMW Série 3": "318i 1.5 156,320i 2.0 184,330i 2.0 258|318d 150,320d 190||",
-  "BMW Série 5": "520i 2.0 184,530i 2.0 252|520d 190,530d 286||",
-  "BMW X1": "sDrive18i 1.5 136|sDrive16d 116,sDrive18d 150||",
-  "BMW X3": "xDrive20i 2.0 184,xDrive30i 2.0 252|xDrive20d 190||",
-  "Audi A3": "1.0 TFSI 116,1.4 TFSI 125,1.4 TFSI 150,1.5 TFSI 150,2.0 TFSI 190|1.6 TDI 110,2.0 TDI 150||",
-  "Audi A4": "1.4 TFSI 150,2.0 TFSI 190|2.0 TDI 150,2.0 TDI 190||",
-  "Audi Q3": "1.4 TFSI 150,2.0 TFSI 180|2.0 TDI 150,2.0 TDI 184||",
-  "Audi Q5": "2.0 TFSI 252|2.0 TDI 163,2.0 TDI 190||",
-  "Honda Civic": "1.0 VTEC Turbo 129,1.5 VTEC Turbo 182,1.8 i-VTEC 140|1.6 i-DTEC 120||",
-  "Honda CR-V": "1.5 VTEC Turbo 173,2.0 i-VTEC 155|1.6 i-DTEC 160|2.0 e:HEV 184|",
-  "Mazda 3": "1.5 SkyActiv-G 120,2.0 SkyActiv-G 165|1.5 SkyActiv-D 105||",
-  "Mazda CX-5": "2.0 SkyActiv-G 165,2.5 SkyActiv-G 194|2.2 SkyActiv-D 150,2.2 SkyActiv-D 175||",
-  "BYD Atto 3": "|||Atto 3 60 kWh",
-  "BYD Dolphin": "|||Dolphin 44 kWh,Dolphin 60 kWh",
-  "BYD Seal": "|||Seal 61 kWh,Seal 82 kWh",
-  "MG MG4": "|||MG4 51 kWh,MG4 64 kWh",
-  "MG ZS": "1.5 106,1.0 Turbo 111|||ZS EV 51 kWh,ZS EV 72 kWh"
-};
-const ENERGIES = ["Essence", "Essence + GPL", "Diesel", "Hybride", "Électrique"];
+const CAT = {"Alfa Romeo":{"147":["",""],"156":["",""],"159":["",""],"Brera":["",""],"Giulia":["",""],"Giulietta":["",""],"GT":["",""],"Mito":["",""],"Stelvio":["",""],"Tonale":["",""]},"Aston Martin":{"DB9":["",""],"DB11":["",""],"DBS":["",""],"DBX":["",""],"Rapide":["",""],"Vantage":["",""]},"Audi":{"80":["",""],"A1":["Attraction|Ambiente|Ambition|S line","1.0 TFSI 95¦E|1.4 TFSI 125¦E|1.6 TDI 90¦D"],"A3":["Attraction|Ambiente|Ambition|S line|Design","1.0 TFSI 116¦E|1.4 TFSI 125¦E|1.4 TFSI 150¦E|1.5 TFSI 150¦E|2.0 TFSI 190¦E|1.6 TDI 110¦D|2.0 TDI 150¦D"],"A4":["Attraction|Ambiente|Ambition|S line|Design","1.4 TFSI 150¦E|2.0 TFSI 190¦E|2.0 TDI 150¦D|2.0 TDI 190¦D"],"A5":["Ambiente|Ambition|S line|Design","2.0 TFSI 190¦E|2.0 TDI 177¦D"],"A6":["Ambiente|Ambition|S line|Design","2.0 TFSI 190¦E|3.0 TFSI 340¦E|2.0 TDI 190¦D|3.0 TDI 231¦D"],"A7":["",""],"A8":["",""],"Q2":["Attraction|Design|S line","1.0 TFSI 116¦E|1.4 TFSI 150¦E|1.6 TDI 116¦D|2.0 TDI 150¦D"],"Q3":["Attraction|Ambiente|Ambition|S line|Design","1.4 TFSI 150¦E|2.0 TFSI 180¦E|2.0 TDI 150¦D|2.0 TDI 184¦D"],"Q5":["Attraction|Ambiente|Ambition|S line|Design","2.0 TFSI 252¦E|2.0 TDI 163¦D|2.0 TDI 190¦D"],"Q7":["Ambiente|Ambition|S line|Design","3.0 TFSI 340¦E|3.0 TDI 245¦D|3.0 TDI 272¦D"],"Q8":["",""],"R8":["",""],"RS3":["",""],"RS6":["",""],"S3":["",""],"TT":["",""]},"BAIC":{"BJ40":["",""],"D20":["",""],"X25":["",""],"X35":["",""],"X55":["",""]},"Bestune":{"B30":["",""],"B50":["",""],"B70":["",""],"T33":["",""],"T55":["",""],"T77":["",""],"T99":["",""]},"BMW":{"Série 1":["Sport Line|Luxury Line|Modern Line|M Sport","116i 1.5 109¦E|118i 1.5 140¦E|120i 2.0 178¦E|116d 116¦D|118d 150¦D|120d 190¦D"],"Série 2":["",""],"Série 3":["Sport Line|Luxury Line|Modern Line|M Sport","318i 1.5 156¦E|320i 2.0 184¦E|330i 2.0 258¦E|318d 150¦D|320d 190¦D"],"Série 4":["",""],"Série 5":["Sport Line|Luxury Line|Modern Line|M Sport","520i 2.0 184¦E|530i 2.0 252¦E|520d 190¦D|530d 286¦D"],"Série 6":["",""],"Série 7":["",""],"Série 8":["",""],"X1":["Sport Line|Luxury Line|xLine|M Sport","sDrive18i 1.5 136¦E|sDrive16d 116¦D|sDrive18d 150¦D"],"X2":["",""],"X3":["Sport Line|Luxury Line|xLine|M Sport","xDrive20i 2.0 184¦E|xDrive30i 2.0 252¦E|xDrive20d 190¦D"],"X4":["",""],"X5":["Sport Line|Luxury Line|xLine|M Sport",""],"X6":["",""],"X7":["",""],"Z4":["",""]},"Brilliance":{"BS2":["",""],"BS4":["",""],"FRV":["",""],"FSV":["",""],"H220":["",""],"H230":["",""],"H330":["",""],"H530":["",""],"V3":["",""],"V5":["",""]},"Bugatti":{"Chiron":["",""],"Veyron":["",""]},"BYD":{"Atto 3":["","Atto 3 60 kWh¦X"],"Dolphin":["","Dolphin 44 kWh¦X|Dolphin 60 kWh¦X"],"F0":["",""],"F3":["",""],"F6":["",""],"G3":["",""],"Han":["","Han EV 85 kWh¦X"],"L3":["",""],"S6":["",""],"Seal":["","Seal 61 kWh¦X|Seal 82 kWh¦X"],"Song Plus":["",""],"Tang":["",""],"Yuan Plus":["",""]},"Cadillac":{"ATS":["",""],"CTS":["",""],"Escalade":["",""],"SRX":["",""],"XT5":["",""]},"Chana":{"Benni":["",""],"Star":["",""],"Star 2":["",""]},"Changan":{"Alsvin":["","1.5 98¦E"],"Benni":["",""],"CS15":["",""],"CS35":["",""],"CS35 Plus":["","1.6 126¦E|1.4 Turbo 158¦E"],"CS55 Plus":["","1.5 Turbo 181¦E"],"CS75":["","1.5 Turbo 178¦E|1.5 Turbo 188¦E|2.0 Turbo 233¦E"],"CS85":["","2.0 Turbo 233¦E"],"CS95":["",""],"Eado":["","1.6 126¦E|1.4 Turbo 158¦E"],"Hunter":["",""],"Uni-K":["","2.0 Turbo 229¦E"],"Uni-T":["","1.5 Turbo 177¦E"],"Uni-V":["","1.5 Turbo 188¦E|2.0 Turbo 233¦E"],"X5 Plus":["","1.5 Turbo 192¦E|1.5 Turbo 188¦E"]},"Chery":{"A1":["",""],"A3":["",""],"A5":["",""],"Arrizo 3":["",""],"Arrizo 5":["","1.5 106¦E|1.5 Turbo 154¦E"],"Arrizo 8":["",""],"Cowin":["",""],"E3":["",""],"E5":["",""],"Eastar":["",""],"Fulwin":["",""],"QQ":["","0.8 52¦E|1.1 68¦E"],"Tiggo":["",""],"Tiggo 2":["","1.5 106¦E|1.5 CVT 106¦E"],"Tiggo 2 Pro":["","1.5 VVT 108¦E|1.5 Turbo 115¦E"],"Tiggo 3":["","1.6 126¦E|2.0 138¦E"],"Tiggo 4":["","1.5 106¦E|2.0 138¦E"],"Tiggo 4 Pro":["","1.5 Turbo 115¦E|1.5 Turbo 145¦E"],"Tiggo 5":["",""],"Tiggo 7":["","1.5 Turbo 147¦E|2.0 138¦E"],"Tiggo 7 Pro":["","1.5 Turbo 154¦E|1.6 TGDI 186¦E|1.5 Plug-in hybride 346¦H"],"Tiggo 8":["","1.5 Turbo 147¦E|1.6 Turbo 186¦E|2.0 Turbo 197¦E"],"Tiggo 8 Pro":["","1.6 TGDI 190¦E|2.0 TGDI 200¦E|1.5 Plug-in hybride 346¦H"],"Yoki":["",""]},"Chevrolet":{"Aveo":["","1.2 84¦E|1.4 94¦E|1.6 115¦E"],"Camaro":["",""],"Captiva":["","2.4 167¦E|2.0 VCDi 150¦D|2.2 VCDi 184¦D"],"Cruze":["","1.6 124¦E|1.8 141¦E|2.0 VCDi 163¦D"],"Epica":["",""],"Lacetti":["",""],"Malibu":["",""],"N200":["",""],"N300":["",""],"Optra":["","1.6 109¦E|1.8 122¦E"],"Sail":["","1.2 85¦E|1.5 105¦E"],"Sonic":["",""],"Spark":["","1.0 68¦E|1.2 82¦E"],"Tahoe":["",""],"Trax":["",""]},"Chrysler":{"300C":["",""],"Grand Voyager":["",""],"PT Cruiser":["",""],"Sebring":["",""]},"Citroën":{"AX":["",""],"Berlingo":["Live|Feel|Shine","1.2 PureTech 110¦E|1.6 VTi 120¦E|1.6 HDi 75¦D|1.6 HDi 90¦D|1.5 BlueHDi 100¦D|1.5 BlueHDi 130¦D"],"BX":["",""],"C-Elysée":["Live|Feel|Shine|Exclusive","1.2 PureTech 82¦E|1.6 VTi 115¦E|1.6 HDi 92¦D|1.6 BlueHDi 100¦D"],"C1":["Live|Feel|Shine","1.0 VTi 68¦E|1.2 PureTech 82¦E"],"C2":["","1.1 60¦E|1.4 75¦E|1.6 VTR 110¦E|1.4 HDi 70¦D"],"C3":["Attraction|Live|Feel|Shine|Exclusive","1.2 PureTech 68¦E|1.2 PureTech 82¦E|1.2 PureTech 110¦E|1.4 VTi 95¦E|1.4 HDi 70¦D|1.6 BlueHDi 75¦D|1.5 BlueHDi 100¦D"],"C3 Aircross":["Live|Feel|Shine","1.2 PureTech 82¦E|1.2 PureTech 110¦E|1.2 PureTech 130¦E|1.5 BlueHDi 100¦D|1.5 BlueHDi 120¦D"],"C3 Picasso":["",""],"C4":["Live|Feel|Shine|Exclusive","1.2 PureTech 130¦E|1.6 VTi 120¦E|1.6 HDi 92¦D|1.5 BlueHDi 110¦D|1.6 BlueHDi 120¦D|ë-C4 50 kWh¦X"],"C4 Aircross":["","1.6 VTi 117¦E|1.6 HDi 115¦D"],"C4 Cactus":["Live|Feel|Shine","1.2 PureTech 82¦E|1.2 PureTech 110¦E|1.6 BlueHDi 100¦D|1.5 BlueHDi 100¦D"],"C4 Picasso":["","1.6 THP 155¦E|1.6 VTi 120¦E|1.6 HDi 110¦D|2.0 HDi 150¦D"],"C5":["","1.6 THP 156¦E|2.0 16V 140¦E|1.6 HDi 110¦D|2.0 HDi 140¦D"],"C5 Aircross":["Live|Feel|Shine","1.2 PureTech 130¦E|1.6 PureTech 180¦E|1.5 BlueHDi 130¦D|2.0 BlueHDi 180¦D|1.6 Hybrid 225¦H"],"C6":["",""],"C8":["",""],"DS3":["","1.2 PureTech 82¦E|1.6 THP 156¦E|1.6 HDi 92¦D|1.6 BlueHDi 100¦D"],"DS4":["","1.6 THP 165¦E|1.6 HDi 115¦D|2.0 HDi 163¦D"],"DS5":["",""],"Jumper":["","2.2 HDi 130¦D|2.2 BlueHDi 140¦D"],"Jumpy":["","1.6 HDi 90¦D|2.0 BlueHDi 120¦D|2.0 BlueHDi 150¦D"],"Nemo":["","1.4 75¦E|1.3 HDi 75¦D"],"Saxo":["","1.1 60¦E|1.4 75¦E|1.6 VTS 120¦E|1.5 D 57¦D"],"SpaceTourer":["",""],"Xantia":["",""],"Xsara":["","1.4 75¦E|1.6 16V 110¦E|1.4 HDi 68¦D|2.0 HDi 90¦D"],"Xsara Picasso":["",""],"ZX":["",""]},"Corvette":{"C6":["",""],"C7":["",""],"C8":["",""]},"Cupra":{"Ateca":["",""],"Born":["",""],"Formentor":["",""],"Leon":["",""]},"Dacia":{"Dokker":["Access|Ambiance|Laureate|Stepway","1.6 SCe 85¦E|1.2 TCe 115¦E|1.5 dCi 75¦D|1.5 dCi 90¦D"],"Duster":["Access|Ambiance|Laureate|Prestige|Essential|Expression|Extreme|Journey","1.6 SCe 115¦E|1.0 TCe 100¦E|1.3 TCe 130¦E|1.5 dCi 90¦D|1.5 dCi 110¦D|1.5 Blue dCi 115¦D|1.6 Hybrid 140¦H"],"Jogger":["Essential|Expression|Extreme","1.0 TCe 110¦E|1.0 Eco-G 100¦E|1.6 Hybrid 140¦H"],"Lodgy":["Access|Ambiance|Laureate|Stepway","1.6 SCe 85¦E|1.2 TCe 115¦E|1.5 dCi 90¦D|1.5 dCi 110¦D"],"Logan":["Access|Ambiance|Laureate|Prestige","1.0 SCe 73¦E|1.2 16V 75¦E|1.4 MPI 75¦E|1.6 MPI 85¦E|1.0 TCe 100¦E|1.5 dCi 75¦D|1.5 dCi 90¦D|1.5 Blue dCi 95¦D"],"Sandero":["Access|Ambiance|Laureate|Prestige","1.0 SCe 73¦E|1.2 16V 75¦E|0.9 TCe 90¦E|1.0 TCe 90¦E|1.0 TCe 100 GPL¦E|1.5 dCi 75¦D|1.5 dCi 90¦D"],"Sandero Stepway":["Ambiance|Laureate|Prestige","1.0 SCe 73¦E|1.2 16V 75¦E|0.9 TCe 90¦E|1.0 TCe 90¦E|1.0 TCe 100 GPL¦E|1.5 dCi 75¦D|1.5 dCi 90¦D"],"Solenza":["",""],"Spring":["Expression|Extreme","Spring 27 kWh¦X"]},"Daewoo":{"Cielo":["",""],"Espero":["",""],"Kalos":["",""],"Lacetti":["",""],"Lanos":["","1.4 75¦E|1.6 106¦E"],"Leganza":["",""],"Matiz":["","0.8 52¦E|1.0 63¦E"],"Nubira":["",""],"Racer":["",""],"Tico":["","0.8 41¦E"]},"Daihatsu":{"Charade":["",""],"Cuore":["",""],"Gran Max":["",""],"Materia":["",""],"Sirion":["",""],"Terios":["",""]},"DF Joyear":{"Joyear":["",""],"Joyear S50":["",""],"Joyear X3":["",""],"Joyear X5":["",""]},"DFM":{"H30 Cross":["",""],"S30":["",""],"Succe":["",""]},"DFSK":{"C31":["",""],"C32":["",""],"C35":["",""],"Glory 500":["",""],"Glory 580":["",""],"K01":["",""],"K02":["",""],"K07":["",""],"V21":["",""],"V22":["",""]},"Dodge":{"Avenger":["",""],"Caliber":["",""],"Challenger":["",""],"Charger":["",""],"Durango":["",""],"Journey":["",""],"Nitro":["",""],"RAM":["",""]},"Dongfeng":{"Aeolus":["",""],"AX7":["",""],"Captain":["",""],"Huge":["",""],"Rich":["",""],"S50":["",""],"Shine":["",""]},"DS":{"DS3":["",""],"DS3 Crossback":["",""],"DS4":["",""],"DS5":["",""],"DS7":["",""],"DS7 Crossback":["",""],"DS9":["",""]},"Emgrand":{"7":["",""],"8":["",""],"EC7":["",""],"EC8":["",""],"X7":["",""]},"FAW":{"Besturn B30":["",""],"Besturn B50":["",""],"Besturn B70":["",""],"Besturn X40":["",""],"Besturn X80":["",""],"N5":["",""],"V2":["",""],"V5":["",""],"Vita":["",""]},"Ferrari":{"458":["",""],"488":["",""],"812":["",""],"California":["",""],"F8":["",""],"Portofino":["",""],"Roma":["",""],"SF90":["",""]},"Fiat":{"500":["Pop|Lounge|Sport|Dolcevita|Club","0.9 TwinAir 85¦E|1.2 8V 69¦E|1.4 16V 100¦E|1.3 Multijet 75¦D|1.3 Multijet 95¦D|1.0 Mild Hybrid 70¦H"],"500C":["",""],"500L":["","0.9 TwinAir 105¦E|1.4 95¦E|1.3 Multijet 85¦D|1.6 Multijet 105¦D|1.6 Multijet 120¦D"],"500X":["","1.0 FireFly 120¦E|1.4 MultiAir 140¦E|1.6 Multijet 120¦D|2.0 Multijet 140¦D"],"Albea":["","1.4 8V 77¦E|1.6 16V 103¦E|1.3 Multijet 70¦D|1.9 JTD 100¦D"],"Bravo":["","1.4 T-Jet 120¦E|1.6 Multijet 105¦D|1.9 JTD 120¦D"],"Croma":["",""],"Doblo":["","1.4 95¦E|1.6 16V 110¦E|1.3 Multijet 90¦D|1.6 Multijet 105¦D|1.6 Multijet 120¦D"],"Ducato":["","2.0 Multijet 115¦D|2.3 Multijet 130¦D|2.3 Multijet 150¦D|3.0 Multijet 180¦D"],"Fiorino":["","1.4 77¦E|1.3 Multijet 75¦D|1.3 Multijet 80¦D"],"Grande Punto":["","1.2 8V 65¦E|1.4 8V 77¦E|1.4 T-Jet 120¦E|1.3 Multijet 75¦D|1.3 Multijet 90¦D|1.9 Multijet 120¦D"],"Idea":["","1.4 77¦E|1.3 Multijet 70¦D"],"Linea":["Pop|Active|Dynamic|Emotion","1.4 16V 95¦E|1.4 T-Jet 120¦E|1.3 Multijet 90¦D|1.6 Multijet 105¦D"],"Marea":["",""],"Palio":["","1.2 8V 69¦E|1.4 8V 77¦E|1.3 Multijet 75¦D"],"Panda":["Pop|Easy|Lounge|Cross","0.9 TwinAir 85¦E|1.2 8V 69¦E|1.3 Multijet 75¦D|1.0 Mild Hybrid 70¦H"],"Punto":["Pop|Active|Dynamic|Emotion","1.2 8V 69¦E|1.4 8V 77¦E|1.4 T-Jet 120¦E|1.3 Multijet 75¦D|1.3 Multijet 90¦D|1.6 Multijet 120¦D"],"Punto Evo":["",""],"Qubo":["","1.4 77¦E|1.3 Multijet 75¦D"],"Scudo":["","2.0 Multijet 120¦D"],"Sedici":["",""],"Siena":["","1.2 8V 69¦E|1.4 8V 77¦E|1.3 Multijet 75¦D"],"Stilo":["","1.6 16V 103¦E|1.8 16V 133¦E|1.9 JTD 115¦D"],"Tempra":["",""],"Tipo":["Pop|Easy|Lounge|Life|Cross|Sport","1.4 16V 95¦E|1.6 16V 110¦E|1.3 Multijet 95¦D|1.6 Multijet 120¦D"],"Uno":["",""]},"Ford":{"B-Max":["","1.0 EcoBoost 100¦E|1.5 TDCi 95¦D"],"C-Max":["","1.0 EcoBoost 125¦E|1.5 TDCi 120¦D"],"EcoSport":["Trend|Titanium|ST-Line|Active",""],"Edge":["",""],"Escape":["",""],"Explorer":["",""],"Fiesta":["Trend|Titanium|ST-Line|Active|Vignale|ST","1.0 EcoBoost 100¦E|1.25 82¦E|1.4 96¦E|1.6 105¦E|1.5 TDCi 75¦D|1.5 TDCi 95¦D"],"Focus":["Trend|Titanium|ST-Line|Vignale|ST","1.0 EcoBoost 125¦E|1.5 EcoBoost 150¦E|1.6 105¦E|1.6 Ti-VCT 125¦E|1.5 TDCi 95¦D|1.5 TDCi 120¦D|2.0 TDCi 150¦D"],"Fusion":["",""],"Galaxy":["",""],"Ka":["","1.2 69¦E|1.2 85¦E"],"Kuga":["Trend|Titanium|ST-Line|Vignale","1.5 EcoBoost 150¦E|1.5 TDCi 120¦D|2.0 TDCi 150¦D|2.5 PHEV 225¦H"],"Mondeo":["Trend|Titanium|ST-Line|Vignale","1.5 EcoBoost 160¦E|2.0 EcoBoost 240¦E|1.5 TDCi 120¦D|2.0 TDCi 150¦D|2.0 TDCi 180¦D"],"Mustang":["","2.3 EcoBoost 290¦E|5.0 V8 450¦E"],"Puma":["Titanium|ST-Line|ST-Line X|Vignale",""],"Ranger":["XL|XLT|Limited|Wildtrak|Raptor","2.0 EcoBlue 170¦D|2.2 TDCi 160¦D|3.2 TDCi 200¦D"],"S-Max":["",""],"Tourneo":["","1.0 EcoBoost 125¦E|1.5 TDCi 100¦D|2.0 EcoBlue 130¦D"],"Transit":["","2.0 EcoBlue 130¦D|2.0 EcoBlue 170¦D|2.2 TDCi 125¦D|2.2 TDCi 155¦D"]},"Foton":{"Aumark":["",""],"Midi":["",""],"Sauvana":["",""],"Sup":["",""],"Tunland":["",""],"View":["",""]},"GAC":{"Emkoo":["",""],"Empow":["",""],"GA3":["",""],"GA4":["",""],"GA6":["",""],"GA8":["",""],"GS3":["",""],"GS3 Emzoom":["",""],"GS4":["",""],"GS5":["",""],"GS8":["",""]},"Geely":{"Azkarra":["","1.5 Turbo 177¦E"],"CK":["",""],"Coolray":["","1.5 122¦E|1.5 Turbo 177¦E"],"Cowboy":["",""],"Emgrand":["","1.5 106¦E|1.8 139¦E"],"GC2":["",""],"GC6":["",""],"GX2":["",""],"GX3 Pro":["","1.5 103¦E"],"LC":["",""],"MK":["",""],"Monjaro":["","2.0 Turbo 238¦E"],"Okavango":["","2.0 Turbo 238¦E"],"Panda":["",""],"Starray":["",""],"Tugella":["","2.0 Turbo 238¦E"]},"Gonow":{"Aoosed":["",""],"Troy":["",""],"Way":["",""]},"Great Wall":{"C30":["",""],"C50":["",""],"Coolbear":["",""],"Florid":["",""],"H5":["",""],"H6":["",""],"Hover":["",""],"M2":["",""],"M4":["",""],"Peri":["",""],"Steed":["",""],"Voleex C10":["",""],"Voleex C30":["",""],"Wingle 5":["",""],"Wingle 6":["",""],"Wingle 7":["",""]},"Hafei Motors":{"Lobo":["",""],"Minyi":["",""],"Ruiyi":["",""],"Saibao":["",""],"Sigma":["",""]},"Haima":{"2":["",""],"3":["",""],"7":["",""],"Fstar":["",""],"M3":["",""],"M6":["",""],"S5":["",""],"S7":["",""]},"Honda":{"Accord":["","2.0 i-VTEC 155¦E|2.4 i-VTEC 190¦E|2.2 i-DTEC 150¦D"],"City":["","1.5 i-VTEC 120¦E"],"Civic":["Comfort|Elegance|Executive|Sport|Prestige","1.0 VTEC Turbo 129¦E|1.5 VTEC Turbo 182¦E|1.8 i-VTEC 140¦E|1.6 i-DTEC 120¦D"],"CR-V":["Comfort|Elegance|Lifestyle|Executive|Prestige","1.5 VTEC Turbo 173¦E|2.0 i-VTEC 155¦E|1.6 i-DTEC 160¦D|2.0 e:HEV 184¦H"],"CR-Z":["",""],"FR-V":["",""],"HR-V":["Trend|Comfort|Elegance|Executive","1.5 i-VTEC 130¦E|1.6 i-DTEC 120¦D"],"Insight":["",""],"Jazz":["Trend|Comfort|Elegance|Executive","1.3 i-VTEC 102¦E|1.5 i-VTEC 130¦E|1.5 e:HEV 109¦H"],"Legend":["",""],"Odyssey":["",""],"Pilot":["",""]},"Hummer":{"H1":["",""],"H2":["",""],"H3":["",""]},"Hyundai":{"Accent":["","1.4 MPI 100¦E|1.4 MPI 107¦E|1.6 MPI 123¦E|1.6 GDi 128¦E|1.5 CRDi 110¦D|1.6 CRDi 128¦D"],"Accent RB":["",""],"Atos":["",""],"Azera":["",""],"County":["",""],"Creta":["","1.5 MPI 115¦E|1.6 MPI 123¦E|1.6 GDi 128¦E|1.5 CRDi 115¦D|1.6 CRDi 128¦D"],"Elantra":["","1.6 MPI 128¦E|2.0 MPI 152¦E|1.6 CRDi 128¦D"],"Eon":["",""],"Excel":["",""],"Galloper":["",""],"Genesis":["",""],"Getz":["","1.1 66¦E|1.4 97¦E|1.5 CRDi 82¦D"],"Grand i10":["","1.0 MPI 66¦E|1.2 MPI 83¦E|1.1 CRDi 71¦D"],"Grand Santa Fe":["",""],"H1":["",""],"H100":["","2.5 CRDi 130¦D"],"H350":["",""],"i10":["","1.0 MPI 67¦E|1.2 MPI 87¦E|1.0 T-GDi 100¦E"],"i20":["","1.0 T-GDi 100¦E|1.2 MPI 84¦E|1.4 MPI 100¦E|1.1 CRDi 75¦D|1.4 CRDi 90¦D"],"i30":["","1.0 T-GDi 120¦E|1.4 MPI 100¦E|1.4 T-GDi 140¦E|1.6 MPI 128¦E|1.6 CRDi 115¦D|1.6 CRDi 136¦D"],"i40":["","1.6 GDi 135¦E|2.0 GDi 165¦E|1.7 CRDi 115¦D|1.7 CRDi 141¦D"],"ix20":["","1.4 90¦E|1.6 125¦E|1.4 CRDi 90¦D|1.6 CRDi 115¦D"],"ix35":["","1.6 GDi 135¦E|2.0 GDi 166¦E|1.7 CRDi 115¦D|2.0 CRDi 136¦D|2.0 CRDi 184¦D"],"ix55":["",""],"Kona":["","1.0 T-GDi 120¦E|1.6 T-GDi 177¦E|1.6 CRDi 136¦D|1.6 GDi Hybrid 141¦H|Kona Electric 39 kWh¦X|Kona Electric 64 kWh¦X"],"Matrix":["",""],"Palisade":["","3.8 V6 291¦E|2.2 CRDi 200¦D"],"Santa Fe":["","2.4 GDi 185¦E|2.0 CRDi 185¦D|2.2 CRDi 197¦D|1.6 T-GDi Hybrid 230¦H"],"Sonata":["","2.0 MPI 152¦E|2.5 GDi 180¦E"],"Staria":["","2.2 CRDi 177¦D"],"Terracan":["",""],"Trajet":["",""],"Tucson":["","1.6 T-GDi 177¦E|2.0 MPI 155¦E|2.0 GDi 164¦E|1.7 CRDi 115¦D|2.0 CRDi 136¦D|2.0 CRDi 185¦D|1.6 T-GDi Hybrid 230¦H"],"Veloster":["","1.6 GDi 140¦E|1.6 T-GDi 204¦E"],"Venue":["",""],"Veracruz":["",""]},"Infiniti":{"EX":["",""],"FX":["",""],"G37":["",""],"M37":["",""],"Q30":["",""],"Q50":["",""],"Q60":["",""],"Q70":["",""],"QX30":["",""],"QX50":["",""],"QX70":["",""],"QX80":["",""]},"Iran Khodro":{"Dena":["",""],"Pars":["",""],"Runna":["",""],"Samand":["",""],"Soren":["",""]},"Isuzu":{"D-Max":["","1.9 150¦D|2.5 136¦D|3.0 177¦D"],"NKR":["",""],"NPR":["",""],"Trooper":["",""]},"JAC":{"1020":["",""],"1040":["",""],"Bosseur":["",""],"J2":["",""],"J3":["",""],"J4":["",""],"J5":["",""],"J6":["",""],"J7":["",""],"JS2":["",""],"JS3":["",""],"JS4":["",""],"JS6":["",""],"M4":["",""],"Refine":["",""],"S2":["",""],"S3":["",""],"S4":["",""],"S5":["",""],"Sunray":["",""],"T6":["",""],"T8":["",""]},"Jaguar":{"E-Pace":["",""],"F-Pace":["",""],"F-Type":["",""],"I-Pace":["",""],"S-Type":["",""],"X-Type":["",""],"XE":["",""],"XF":["",""],"XJ":["",""]},"Jeep":{"Cherokee":["Sport|Longitude|Limited|Trailhawk","2.4 175¦E|2.0 MultiJet 140¦D"],"Commander":["",""],"Compass":["Sport|Longitude|Limited|Trailhawk|S","1.3 T4 150¦E|1.4 MultiAir 140¦E|1.6 MultiJet 120¦D|2.0 MultiJet 140¦D"],"Gladiator":["",""],"Grand Cherokee":["Laredo|Limited|Overland|Summit|Trailhawk","3.6 V6 286¦E|3.0 CRD 250¦D"],"Patriot":["",""],"Renegade":["Sport|Longitude|Limited|Trailhawk|S","1.0 T3 120¦E|1.3 T4 150¦E|1.6 MultiJet 120¦D|2.0 MultiJet 140¦D"],"Wrangler":["Sport|Sahara|Rubicon","2.0 T 272¦E|2.2 CRD 200¦D"]},"Jetour":{"Dashing":["",""],"T2":["",""],"X50":["",""],"X70":["",""],"X70 Plus":["",""],"X90":["",""],"X90 Plus":["",""]},"Jetta":{"VA3":["",""],"VS5":["",""],"VS7":["",""]},"JMC":{"Boarding":["",""],"Carrying":["",""],"Conquer":["",""],"Vigus":["",""]},"Kaiyi":{"E5":["",""],"X3":["",""],"X3 Pro":["",""]},"Kia":{"Besta":["",""],"Cadenza":["",""],"Carens":["","1.6 GDi 135¦E|1.7 CRDi 115¦D|1.7 CRDi 141¦D"],"Carnival":["","2.2 CRDi 200¦D"],"Ceed":["","1.0 T-GDi 120¦E|1.4 T-GDi 140¦E|1.6 GDi 128¦E|1.6 CRDi 115¦D|1.6 CRDi 136¦D"],"Cerato":["","1.6 MPI 128¦E|2.0 MPI 150¦E|1.6 CRDi 128¦D"],"Clarus":["",""],"Forte":["",""],"K2500":["",""],"K2700":["",""],"K3":["","1.6 MPI 128¦E|2.0 MPI 150¦E"],"K5":["","1.6 T-GDi 180¦E|2.0 MPI 160¦E"],"K8":["",""],"Magentis":["",""],"Mohave":["",""],"Niro":["","1.6 GDi Hybrid 141¦H|Niro EV 64 kWh¦X"],"Opirus":["",""],"Optima":["","2.0 MPI 150¦E|2.4 GDi 190¦E|1.7 CRDi 141¦D"],"Picanto":["","1.0 MPI 67¦E|1.2 MPI 84¦E|1.0 T-GDi 100¦E"],"Pregio":["",""],"Pride":["",""],"ProCeed":["",""],"Rio":["","1.0 T-GDi 100¦E|1.2 MPI 84¦E|1.4 MPI 100¦E|1.6 MPI 123¦E|1.4 CRDi 90¦D"],"Seltos":["","1.5 MPI 115¦E|1.6 MPI 123¦E|1.6 T-GDi 177¦E|1.5 CRDi 115¦D"],"Sephia":["",""],"Shuma":["",""],"Sorento":["","2.4 GDi 185¦E|3.5 V6 280¦E|2.2 CRDi 200¦D|1.6 T-GDi Hybrid 230¦H"],"Soul":["","1.6 GDi 132¦E|1.6 CRDi 128¦D"],"Spectra":["",""],"Sportage":["","1.6 GDi 132¦E|1.6 T-GDi 177¦E|2.0 MPI 155¦E|1.7 CRDi 115¦D|1.7 CRDi 141¦D|2.0 CRDi 185¦D|1.6 T-GDi Hybrid 230¦H"],"Stinger":["",""],"Stonic":["","1.0 T-GDi 100¦E|1.2 MPI 84¦E|1.4 MPI 100¦E|1.4 CRDi 90¦D"]},"Lada":{"110":["",""],"111":["",""],"112":["",""],"Granta":["","1.6 87¦E|1.6 98¦E|1.6 106¦E"],"Kalina":["","1.6 89¦E|1.6 98¦E"],"Largus":["","1.6 8V 84¦E|1.6 16V 105¦E"],"Niva":["","1.7 83¦E"],"Priora":["","1.6 98¦E"],"Samara":["",""],"Vesta":["","1.6 106¦E|1.6 113¦E|1.8 122¦E"],"XRAY":["",""]},"Lamborghini":{"Aventador":["",""],"Gallardo":["",""],"Huracan":["",""],"Urus":["",""]},"Lancia":{"Delta":["",""],"Lybra":["",""],"Musa":["",""],"Phedra":["",""],"Thesis":["",""],"Ypsilon":["",""]},"Land Rover":{"Defender":["S|SE|HSE|X",""],"Discovery":["",""],"Discovery Sport":["S|SE|HSE|R-Dynamic",""],"Freelander":["",""],"Range Rover":["Vogue|Vogue SE|HSE|Autobiography",""],"Range Rover Evoque":["Pure|Dynamic|Prestige|SE|HSE|R-Dynamic",""],"Range Rover Sport":["S|SE|HSE|HSE Dynamic|Autobiography",""],"Range Rover Velar":["",""]},"Lexus":{"CT":["",""],"ES":["",""],"GS":["",""],"GX":["",""],"IS":["",""],"LC":["",""],"LS":["",""],"LX":["",""],"NX":["",""],"RC":["",""],"RX":["",""],"UX":["",""]},"Li Auto":{"L6":["",""],"L7":["",""],"L8":["",""],"L9":["",""],"Mega":["",""]},"Lifan":{"320":["",""],"330":["",""],"520":["",""],"530":["",""],"620":["",""],"630":["",""],"720":["",""],"820":["",""],"Foison":["",""],"X50":["",""],"X60":["",""],"X70":["",""]},"Livan":{"S6 Pro":["",""],"X3 Pro":["",""],"X6 Pro":["",""]},"Mahindra":{"Bolero":["",""],"Genio":["",""],"KUV100":["",""],"Pik-Up":["",""],"Quanto":["",""],"Scorpio":["",""],"Thar":["",""],"XUV300":["",""],"XUV500":["",""]},"Maserati":{"Ghibli":["",""],"GranTurismo":["",""],"Grecale":["",""],"Levante":["",""],"MC20":["",""],"Quattroporte":["",""]},"Mazda":{"2":["","1.5 SkyActiv-G 90¦E|1.5 SkyActiv-G 115¦E"],"3":["","1.5 SkyActiv-G 120¦E|2.0 SkyActiv-G 165¦E|1.5 SkyActiv-D 105¦D"],"323":["",""],"5":["",""],"6":["","2.0 SkyActiv-G 165¦E|2.5 SkyActiv-G 194¦E|2.2 SkyActiv-D 150¦D|2.2 SkyActiv-D 175¦D"],"626":["",""],"BT-50":["",""],"CX-3":["","2.0 SkyActiv-G 120¦E|1.8 SkyActiv-D 115¦D"],"CX-30":["","2.0 SkyActiv-G 122¦E|2.0 SkyActiv-X 180¦E|1.8 SkyActiv-D 116¦D"],"CX-5":["","2.0 SkyActiv-G 165¦E|2.5 SkyActiv-G 194¦E|2.2 SkyActiv-D 150¦D|2.2 SkyActiv-D 175¦D"],"CX-7":["",""],"CX-9":["",""],"MX-5":["",""]},"McLaren":{"570S":["",""],"650S":["",""],"720S":["",""],"Artura":["",""],"GT":["",""]},"Mercedes-Benz":{"190":["",""],"Citan":["",""],"CL":["",""],"CLA":["Style|Progressive|AMG Line","CLA180 1.3 136¦E|CLA200 1.3 163¦E|CLA200d 150¦D"],"Classe A":["Style|Progressive|Avantgarde|AMG Line","A160 1.3 109¦E|A180 1.3 136¦E|A200 1.3 163¦E|A180d 116¦D|A200d 150¦D"],"Classe B":["","B180 1.3 136¦E|B200 1.3 163¦E|B180d 116¦D|B200d 150¦D"],"Classe C":["Style|Avantgarde|Exclusive|AMG Line","C180 1.5 156¦E|C200 1.5 184¦E|C300 2.0 258¦E|C200d 160¦D|C220d 194¦D"],"Classe E":["Avantgarde|Exclusive|AMG Line","E200 2.0 197¦E|E300 2.0 258¦E|E220d 194¦D|E300d 245¦D"],"Classe G":["","G500 4.0 V8 422¦E|G350d 3.0 286¦D"],"Classe M":["",""],"Classe R":["",""],"Classe S":["",""],"Classe V":["",""],"Classe X":["",""],"CLC":["",""],"CLK":["",""],"CLS":["",""],"EQA":["",""],"EQB":["",""],"EQC":["",""],"EQE":["",""],"EQS":["",""],"GLA":["Style|Progressive|AMG Line","GLA180 1.3 136¦E|GLA200 1.3 163¦E|GLA200d 150¦D|GLA220d 190¦D"],"GLB":["",""],"GLC":["Avantgarde|Exclusive|AMG Line","GLC200 2.0 197¦E|GLC300 2.0 258¦E|GLC220d 194¦D"],"GLE":["","GLE450 3.0 367¦E|GLE300d 245¦D|GLE400d 330¦D"],"GLK":["",""],"GLS":["",""],"ML":["",""],"SL":["",""],"SLC":["",""],"SLK":["",""],"Sprinter":["","2.1 CDI 114¦D|2.1 CDI 143¦D|2.1 CDI 163¦D"],"Vaneo":["",""],"Viano":["",""],"Vito":["","114 CDI 136¦D|116 CDI 163¦D"]},"MG":{"3":["Comfort|Luxury",""],"350":["",""],"360":["",""],"4":["",""],"5":["Comfort|Luxury",""],"550":["",""],"6":["Comfort|Luxury",""],"7":["",""],"GS":["",""],"GT":["",""],"HS":["Comfort|Luxury",""],"Marvel R":["",""],"One":["",""],"RX5":["Comfort|Luxury",""],"RX8":["",""],"ZS":["Comfort|Luxury","1.5 106¦E|1.0 Turbo 111¦E|ZS EV 51 kWh¦X|ZS EV 72 kWh¦X"]},"Mini":{"Clubman":["",""],"Cooper":["",""],"Countryman":["",""],"Coupe":["",""],"One":["",""],"Paceman":["",""],"Roadster":["",""]},"Mitsubishi":{"ASX":["Inform|Invite|Intense|Instyle","1.6 117¦E|2.0 150¦E|1.6 DI-D 114¦D"],"Attrage":["","1.2 78¦E"],"Canter":["",""],"Carisma":["",""],"Colt":["",""],"Eclipse Cross":["",""],"Galant":["",""],"Grandis":["",""],"L200":["Inform|Invite|Intense|Instyle","2.4 DI-D 150¦D|2.5 DI-D 136¦D|2.5 DI-D 178¦D"],"L300":["",""],"Lancer":["",""],"Mirage":["",""],"Montero":["",""],"Nativa":["",""],"Outlander":["Invite|Intense|Instyle","2.0 146¦E|2.4 167¦E|2.2 DI-D 150¦D|2.4 PHEV 224¦H"],"Pajero":["Invite|Intense|Instyle","3.0 V6 178¦E|3.8 V6 250¦E|3.2 DI-D 190¦D"],"Pajero Sport":["",""],"Space Star":["",""]},"Nissan":{"Almera":["",""],"Altima":["",""],"Armada":["",""],"Evalia":["",""],"Juke":["Visia|Acenta|N-Connecta|Tekna","1.0 DIG-T 117¦E|1.6 94¦E|1.5 dCi 110¦D"],"Kicks":["",""],"Leaf":["","Leaf 40 kWh¦X|Leaf 62 kWh¦X"],"Maxima":["",""],"Micra":["Visia|Acenta|N-Connecta|Tekna","1.2 80¦E|0.9 IG-T 90¦E|1.0 IG-T 100¦E|1.5 dCi 90¦D"],"Murano":["",""],"Navara":["Visia|Acenta|N-Connecta|Tekna","2.5 168¦E|2.3 dCi 160¦D|2.3 dCi 190¦D|2.5 dCi 190¦D"],"Note":["",""],"NV200":["",""],"Pathfinder":["",""],"Patrol":["",""],"Pick-Up":["",""],"Primera":["",""],"Qashqai":["Visia|Acenta|N-Connecta|Tekna","1.2 DIG-T 115¦E|1.3 DIG-T 140¦E|1.6 DIG-T 163¦E|1.5 dCi 110¦D|1.6 dCi 130¦D"],"Sentra":["",""],"Sunny":["Visia|Acenta|Tekna","1.5 16V 99¦E|1.6 16V 117¦E"],"Terrano":["",""],"Tiida":["",""],"Urvan":["",""],"X-Trail":["Visia|Acenta|N-Connecta|Tekna","1.6 DIG-T 163¦E|2.0 141¦E|2.5 171¦E|1.6 dCi 130¦D|2.0 dCi 177¦D"]},"Opel":{"Adam":["",""],"Agila":["",""],"Ampera":["",""],"Antara":["",""],"Astra":["Edition|Elegance|GS Line|Ultimate|Enjoy|Cosmo","1.2 Turbo 130¦E|1.4 Turbo 125¦E|1.6 115¦E|1.5 D 122¦D|1.6 CDTI 110¦D|1.6 CDTI 136¦D"],"Cascada":["",""],"Combo":["",""],"Corsa":["Edition|Elegance|GS Line|Ultimate|Enjoy|Cosmo","1.2 75¦E|1.2 Turbo 100¦E|1.2 Turbo 130¦E|1.4 90¦E|1.3 CDTI 75¦D|1.5 D 100¦D"],"Crossland":["Edition|Elegance|GS Line|Ultimate","1.2 83¦E|1.2 Turbo 110¦E|1.5 D 102¦D"],"Crossland X":["",""],"Frontera":["",""],"Grandland":["Edition|Elegance|GS Line|Ultimate","1.2 Turbo 130¦E|1.5 D 130¦D"],"Grandland X":["",""],"Insignia":["Edition|Elegance|GS Line|Ultimate","1.5 Turbo 165¦E|2.0 Turbo 260¦E|1.6 CDTI 136¦D|2.0 CDTI 170¦D"],"Karl":["",""],"Meriva":["","1.4 100¦E|1.3 CDTI 95¦D"],"Mokka":["Edition|Elegance|GS Line|Ultimate","1.2 Turbo 130¦E|1.4 Turbo 140¦E|1.5 D 110¦D|1.6 CDTI 136¦D"],"Mokka X":["",""],"Movano":["",""],"Omega":["",""],"Signum":["",""],"Tigra":["",""],"Vectra":["",""],"Vivaro":["","1.6 CDTI 120¦D|2.0 CDTI 122¦D"],"Zafira":["","1.4 Turbo 140¦E|1.6 CDTI 134¦D"]},"Peugeot":{"1007":["",""],"104":["",""],"106":["","1.1 60¦E|1.4 75¦E|1.5 D 57¦D"],"107":["",""],"108":["Access|Active|Allure|Collection","1.0 VTi 68¦E|1.2 PureTech 82¦E"],"2008":["Access|Active|Allure|GT Line|GT","1.2 PureTech 82¦E|1.2 PureTech 110¦E|1.2 PureTech 130¦E|1.6 VTi 120¦E|1.6 HDi 92¦D|1.6 BlueHDi 100¦D|1.5 BlueHDi 100¦D|1.5 BlueHDi 130¦D|e-2008 50 kWh¦X"],"205":["",""],"206":["","1.1 60¦E|1.4 75¦E|1.6 16V 110¦E|1.4 HDi 68¦D|1.6 HDi 90¦D"],"206+":["",""],"207":["","1.4 75¦E|1.4 VTi 95¦E|1.6 VTi 120¦E|1.4 HDi 68¦D|1.6 HDi 92¦D"],"208":["Access|Like|Active|Allure|GT Line|GT|GTi","1.0 VTi 68¦E|1.2 VTi 82¦E|1.2 PureTech 75¦E|1.2 PureTech 82¦E|1.2 PureTech 100¦E|1.2 PureTech 130¦E|1.6 VTi 120¦E|1.4 HDi 68¦D|1.6 HDi 92¦D|1.6 BlueHDi 100¦D|1.5 BlueHDi 100¦D|e-208 50 kWh¦X|1.6 THP 208¦E¦GTi"],"3008":["Access|Active|Allure|GT Line|GT","1.2 PureTech 130¦E|1.6 THP 165¦E|1.5 BlueHDi 130¦D|1.6 BlueHDi 120¦D|2.0 BlueHDi 150¦D|1.6 Hybrid 225¦H"],"301":["Access|Active|Allure","1.2 PureTech 82¦E|1.6 VTi 115¦E|1.6 HDi 92¦D|1.6 BlueHDi 100¦D"],"305":["",""],"306":["","1.4 75¦E|1.6 88¦E|1.8 16V 112¦E|1.9 D 70¦D|1.9 TD 90¦D"],"307":["","1.6 16V 110¦E|2.0 16V 140¦E|1.4 HDi 68¦D|1.6 HDi 90¦D|2.0 HDi 136¦D"],"308":["Access|Active|Allure|GT Line|GT|GTi","1.2 PureTech 130¦E|1.6 VTi 120¦E|1.6 THP 156¦E|1.6 HDi 92¦D|1.6 BlueHDi 120¦D|1.5 BlueHDi 130¦D"],"309":["",""],"4007":["",""],"4008":["","2.0 150¦E|1.6 HDi 115¦D"],"405":["","1.6 90¦E|1.9 105¦E|1.9 D 70¦D"],"406":["","1.8 16V 115¦E|2.0 16V 135¦E|2.0 HDi 110¦D"],"407":["","1.8 16V 125¦E|2.0 16V 140¦E|1.6 HDi 110¦D|2.0 HDi 136¦D"],"408":["Active|Allure|GT","1.2 PureTech 130¦E|1.6 Hybrid 225¦H"],"5008":["Active|Allure|GT Line|GT","1.2 PureTech 130¦E|1.6 THP 165¦E|1.5 BlueHDi 130¦D|1.6 BlueHDi 120¦D|2.0 BlueHDi 150¦D"],"504":["",""],"505":["",""],"508":["Active|Allure|GT Line|GT","1.6 PureTech 180¦E|1.5 BlueHDi 130¦D|2.0 BlueHDi 160¦D|1.6 Hybrid 225¦H"],"605":["",""],"607":["",""],"806":["",""],"807":["",""],"Bipper":["",""],"Boxer":["","2.0 BlueHDi 130¦D|2.2 HDi 130¦D|2.2 BlueHDi 140¦D"],"Expert":["","1.6 HDi 90¦D|2.0 HDi 120¦D|1.5 BlueHDi 120¦D|2.0 BlueHDi 120¦D|2.0 BlueHDi 150¦D"],"Landtrek":["",""],"Partner":["","1.6 16V 109¦E|1.6 VTi 120¦E|1.6 HDi 75¦D|1.6 HDi 92¦D|1.5 BlueHDi 100¦D|1.6 BlueHDi 100¦D"],"RCZ":["","1.6 THP 156¦E|1.6 THP 200¦E"],"Rifter":["Active|Allure|GT Line","1.2 PureTech 110¦E|1.5 BlueHDi 100¦D|1.5 BlueHDi 130¦D"],"Traveller":["","1.5 BlueHDi 120¦D|2.0 BlueHDi 150¦D"]},"Porsche":{"718":["",""],"911":["",""],"924":["",""],"944":["",""],"Boxster":["",""],"Cayenne":["",""],"Cayman":["",""],"Macan":["",""],"Panamera":["",""],"Taycan":["",""]},"Renault":{"Arkana":["Evolution|Intens|Techno|R.S. Line|Esprit Alpine","1.3 TCe 140¦E|1.3 TCe 160¦E|1.6 E-Tech Hybrid 145¦H"],"Austral":["Evolution|Techno|Esprit Alpine|Iconic","1.2 TCe 130¦E|1.3 TCe 160¦E|1.2 E-Tech Full Hybrid 200¦H"],"Captur":["Expression|Dynamique|Life|Zen|Intens|Techno|R.S. Line|Initiale Paris","0.9 TCe 90¦E|1.2 TCe 120¦E|1.3 TCe 130¦E|1.3 TCe 140¦E|1.3 TCe 155¦E|1.5 dCi 90¦D|1.5 dCi 110¦D|1.5 Blue dCi 115¦D|1.6 E-Tech Plug-in 160¦H"],"Clio":["","1.2 16V 75¦E|0.9 TCe 90¦E|1.0 TCe 90¦E|1.2 TCe 120¦E|1.3 TCe 130¦E|1.5 dCi 75¦D|1.5 dCi 90¦D|1.5 Blue dCi 85¦D|1.5 Blue dCi 100¦D|1.6 E-Tech 140¦H"],"Clio 2":["","1.2 58¦E|1.2 16V 75¦E|1.4 98¦E|1.6 16V 110¦E|1.5 dCi 65¦D|1.5 dCi 82¦D"],"Clio 3":["Authentique|Expression|Dynamique|Initiale|RS","1.2 16V 75¦E|1.4 16V 98¦E|1.6 16V 110¦E|1.5 dCi 70¦D|1.5 dCi 85¦D|1.5 dCi 105¦D"],"Clio 4":["Authentique|Expression|Dynamique|Limited|Intens|GT-Line|RS","1.2 16V 75¦E|0.9 TCe 90¦E|1.0 TCe 90¦E|1.2 TCe 120¦E|1.3 TCe 130¦E|1.5 dCi 75¦D|1.5 dCi 90¦D|1.5 Blue dCi 85¦D|1.5 Blue dCi 100¦D|1.6 E-Tech 140¦H|1.6 Turbo 200 EDC¦E¦RS"],"Clio 5":["Life|Zen|Evolution|Intens|Techno|RS Line","1.2 16V 75¦E|0.9 TCe 90¦E|1.0 TCe 90¦E|1.2 TCe 120¦E|1.3 TCe 130¦E|1.5 dCi 75¦D|1.5 dCi 90¦D|1.5 Blue dCi 85¦D|1.5 Blue dCi 100¦D|1.6 E-Tech 140¦H"],"Clio Campus":["","1.2 16V 75¦E|1.4 75¦E|1.5 dCi 65¦D|1.5 dCi 85¦D"],"Espace":["","1.8 TCe 225¦E|1.6 dCi 130¦D|2.0 dCi 150¦D"],"Express":["","1.3 TCe 100¦E|1.6 16V 82¦E|1.5 dCi 75¦D|1.5 dCi 90¦D|1.5 Blue dCi 75¦D"],"Fluence":["Authentique|Expression|Dynamique|Privilège|Initiale","1.6 16V 110¦E|2.0 16V 140¦E|1.5 dCi 110¦D|1.6 dCi 130¦D"],"Grand Scenic":["",""],"Kadjar":["Life|Zen|Intens|Bose|Black Edition","1.2 TCe 130¦E|1.3 TCe 140¦E|1.3 TCe 160¦E|1.5 dCi 110¦D|1.6 dCi 130¦D|1.7 Blue dCi 150¦D"],"Kangoo":["Authentique|Expression|Confort|Intens","1.6 16V 105¦E|1.2 TCe 115¦E|1.5 dCi 75¦D|1.5 dCi 90¦D|1.5 dCi 110¦D|1.5 Blue dCi 95¦D"],"Koleos":["Life|Zen|Intens|Initiale Paris","2.5 171¦E|1.6 dCi 130¦D|2.0 dCi 175¦D"],"Laguna":["","1.8 16V 120¦E|2.0 16V 140¦E|1.9 dCi 120¦D|2.0 dCi 150¦D"],"Latitude":["","2.0 16V 140¦E|2.0 dCi 150¦D|2.0 dCi 175¦D"],"Logan":["",""],"Master":["","2.3 dCi 100¦D|2.3 dCi 130¦D|2.3 dCi 145¦D|2.3 Blue dCi 150¦D"],"Megane":["","1.2 TCe 115¦E|1.3 TCe 140¦E|1.6 16V 110¦E|1.6 TCe 205¦E|1.5 dCi 90¦D|1.5 dCi 110¦D|1.6 dCi 130¦D|1.7 Blue dCi 150¦D"],"Megane 2":["","1.4 16V 98¦E|1.6 16V 113¦E|2.0 16V 135¦E|1.5 dCi 82¦D|1.5 dCi 105¦D|1.9 dCi 120¦D"],"Megane 3":["Authentique|Expression|Dynamique|Privilège|GT Line|RS","1.2 TCe 115¦E|1.3 TCe 140¦E|1.6 16V 110¦E|1.6 TCe 205¦E|1.5 dCi 90¦D|1.5 dCi 110¦D|1.6 dCi 130¦D|1.7 Blue dCi 150¦D"],"Megane 4":["Life|Zen|Intens|Bose|GT-Line|GT|R.S.","1.2 TCe 115¦E|1.3 TCe 140¦E|1.6 16V 110¦E|1.6 TCe 205¦E|1.5 dCi 90¦D|1.5 dCi 110¦D|1.6 dCi 130¦D|1.7 Blue dCi 150¦D|1.8 TCe 280¦E¦R.S."],"Modus":["","1.2 16V 75¦E|1.6 16V 110¦E|1.5 dCi 85¦D"],"R11":["",""],"R12":["",""],"R18":["",""],"R19":["","1.4 80¦E|1.8 16V 135¦E|1.9 D 64¦D"],"R21":["",""],"R25":["",""],"R4":["",""],"R5":["",""],"R9":["",""],"Safrane":["",""],"Sandero":["",""],"Scenic":["Life|Zen|Intens|Initiale Paris","1.2 TCe 130¦E|1.3 TCe 140¦E|1.5 dCi 110¦D|1.7 Blue dCi 120¦D"],"Super 5":["",""],"Symbol":["Expression|Privilège","1.2 16V 75¦E|1.6 16V 112¦E|1.5 dCi 75¦D|1.5 dCi 85¦D|1.5 dCi 90¦D"],"Talisman":["Life|Zen|Intens|Initiale Paris|GT Line","1.6 TCe 150¦E|1.6 TCe 200¦E|1.6 dCi 130¦D|1.7 Blue dCi 150¦D|2.0 Blue dCi 160¦D"],"Thalia":["","1.2 16V 75¦E|1.4 75¦E|1.5 dCi 65¦D|1.5 dCi 85¦D"],"Trafic":["","1.6 TCe 120¦E|1.6 dCi 95¦D|1.6 dCi 120¦D|2.0 dCi 120¦D"],"Twingo":["Authentique|Expression|Dynamique|Intens","1.2 8V 58¦E|1.2 16V 75¦E|1.0 SCe 65¦E|0.9 TCe 90¦E"],"Twizy":["",""],"Vel Satis":["",""],"Zoe":["Life|Zen|Intens","Z.E. 40 (41 kWh)¦X|R110 (52 kWh)¦X|R135 (52 kWh)¦X"]},"Rolls-Royce":{"Cullinan":["",""],"Dawn":["",""],"Ghost":["",""],"Phantom":["",""],"Wraith":["",""]},"Rover":{"200":["",""],"25":["",""],"400":["",""],"45":["",""],"600":["",""],"75":["",""],"Streetwise":["",""]},"Saab":{"9-3":["",""],"9-5":["",""]},"Saipa":{"131":["",""],"132":["",""],"141":["",""],"Pride":["",""],"Saba":["",""],"Tiba":["",""]},"Seat":{"Alhambra":["",""],"Altea":["","1.2 TSI 105¦E|1.6 TDI 105¦D"],"Arona":["Reference|Style|FR|Xcellence","1.0 TSI 95¦E|1.0 TSI 110¦E|1.6 TDI 95¦D"],"Ateca":["Reference|Style|FR|Xcellence","1.0 TSI 115¦E|1.4 TSI 150¦E|1.5 TSI 150¦E|1.6 TDI 115¦D|2.0 TDI 150¦D"],"Cordoba":["",""],"Exeo":["",""],"Ibiza":["Reference|Style|FR|Xcellence","1.0 MPI 75¦E|1.0 TSI 95¦E|1.0 TSI 110¦E|1.2 TSI 90¦E|1.4 16V 85¦E|1.6 MPI 105¦E|1.4 TDI 80¦D|1.6 TDI 90¦D|1.6 TDI 95¦D"],"Leon":["Reference|Style|FR|Xcellence","1.0 TSI 110¦E|1.2 TSI 105¦E|1.4 TSI 125¦E|1.4 TSI 150¦E|1.5 TSI 130¦E|1.5 TSI 150¦E|2.0 TSI Cupra 300¦E|1.6 TDI 105¦D|2.0 TDI 115¦D|2.0 TDI 150¦D"],"Marbella":["",""],"Mii":["","1.0 60¦E|1.0 75¦E"],"Tarraco":["","1.5 TSI 150¦E|2.0 TSI 190¦E|2.0 TDI 150¦D|2.0 TDI 190¦D"],"Toledo":["Reference|Style","1.2 TSI 90¦E|1.2 TSI 110¦E|1.4 TSI 125¦E|1.6 MPI 105¦E|1.6 TDI 90¦D|1.6 TDI 105¦D"]},"Skoda":{"Citigo":["Active|Ambition|Style","1.0 MPI 60¦E|1.0 MPI 75¦E"],"Fabia":["Active|Ambition|Style|Monte Carlo","1.0 MPI 75¦E|1.0 TSI 95¦E|1.0 TSI 110¦E|1.2 TSI 90¦E|1.4 16V 86¦E|1.4 TDI 80¦D|1.4 TDI 90¦D|1.6 TDI 90¦D"],"Favorit":["",""],"Felicia":["",""],"Kamiq":["Active|Ambition|Style|Monte Carlo","1.0 TSI 95¦E|1.0 TSI 110¦E|1.6 TDI 115¦D"],"Karoq":["Active|Ambition|Style|Monte Carlo","1.0 TSI 115¦E|1.5 TSI 150¦E|1.6 TDI 115¦D|2.0 TDI 150¦D"],"Kodiaq":["Active|Ambition|Style|Sportline|Laurin & Klement","1.4 TSI 125¦E|1.5 TSI 150¦E|2.0 TSI 180¦E|2.0 TSI 190¦E|2.0 TDI 150¦D|2.0 TDI 190¦D"],"Octavia":["Active|Ambition|Style|Elegance|Laurin & Klement|RS|Scout","1.2 TSI 105¦E|1.4 TSI 125¦E|1.4 TSI 150¦E|1.5 TSI 150¦E|1.6 MPI 110¦E|1.8 TSI 180¦E|1.6 TDI 105¦D|1.6 TDI 115¦D|2.0 TDI 150¦D|2.0 TSI RS 245¦E¦RS"],"Rapid":["Active|Ambition|Style|Monte Carlo","1.2 TSI 90¦E|1.2 TSI 105¦E|1.4 TSI 125¦E|1.6 MPI 90¦E|1.6 MPI 110¦E|1.4 TDI 90¦D|1.6 TDI 90¦D|1.6 TDI 105¦D"],"Roomster":["",""],"Scala":["Active|Ambition|Style|Monte Carlo","1.0 TSI 95¦E|1.0 TSI 110¦E|1.5 TSI 150¦E|1.6 TDI 115¦D"],"Superb":["Active|Ambition|Style|Sportline|Laurin & Klement","1.4 TSI 150¦E|1.8 TSI 180¦E|2.0 TSI 220¦E|2.0 TSI 272¦E|1.6 TDI 120¦D|2.0 TDI 150¦D|2.0 TDI 190¦D|1.4 iV 218¦H"],"Yeti":["Active|Ambition|Elegance","1.2 TSI 105¦E|1.4 TSI 122¦E|1.6 TDI 105¦D|2.0 TDI 140¦D"]},"Smart":{"Forfour":["",""],"Fortwo":["",""],"Roadster":["",""]},"Sokon":{"C31":["",""],"C32":["",""],"K01":["",""],"K02":["",""],"K07":["",""]},"SsangYong":{"Actyon":["",""],"Korando":["",""],"Kyron":["",""],"Musso":["",""],"Rexton":["",""],"Rodius":["",""],"Tivoli":["",""],"XLV":["",""]},"Subaru":{"BRZ":["",""],"Forester":["","2.0 150¦E|2.5 175¦E"],"Impreza":["","1.6 114¦E|2.0 150¦E"],"Legacy":["",""],"Outback":["","2.5 175¦E|2.0 D 150¦D"],"Tribeca":["",""],"XV":["","1.6 114¦E|2.0 150¦E"]},"Suzuki":{"Alto":["GL|GLX",""],"Baleno":["GL|GLX","1.0 BoosterJet 111¦E|1.2 Dualjet 90¦E"],"Celerio":["GL|GLX","1.0 K10B 68¦E"],"Ciaz":["",""],"Dzire":["GL|GLX","1.2 Dualjet 90¦E"],"Ertiga":["GL|GLX","1.5 105¦E"],"Grand Vitara":["",""],"Ignis":["",""],"Jimny":["GL|GLX","1.3 VVT 85¦E|1.5 102¦E"],"Kizashi":["",""],"Liana":["",""],"Maruti 800":["",""],"S-Cross":["",""],"S-Presso":["",""],"Splash":["",""],"Swift":["GA|GL|GLX","1.0 BoosterJet 111¦E|1.2 Dualjet 90¦E|1.4 BoosterJet 140¦E|1.3 DDiS 75¦D"],"SX4":["",""],"Vitara":["GL|GLX|Allgrip","1.4 BoosterJet 140¦E|1.6 VVT 120¦E|1.6 DDiS 120¦D"],"Wagon R":["",""]},"Tata":{"Aria":["",""],"Indica":["",""],"Indigo":["",""],"Manza":["",""],"Nano":["",""],"Safari":["",""],"Sumo":["",""],"Telcoline":["",""],"Vista":["",""],"Xenon":["",""]},"Toyota":{"4Runner":["",""],"Auris":["","1.33 VVT-i 99¦E|1.6 VVT-i 132¦E|1.4 D-4D 90¦D|1.6 D-4D 112¦D|1.8 Hybrid 136¦H"],"Avensis":["","1.8 VVT-i 147¦E|2.0 VVT-i 152¦E|2.0 D-4D 124¦D|2.0 D-4D 143¦D"],"Aygo":["","1.0 VVT-i 69¦E"],"C-HR":["","1.2 Turbo 116¦E|1.8 Hybrid 122¦H|2.0 Hybrid 184¦H"],"Camry":["","2.5 VVT-i 181¦E|3.5 V6 268¦E|2.5 Hybrid 218¦H"],"Carina":["",""],"Celica":["",""],"Corolla":["","1.6 VVT-i 132¦E|1.8 VVT-i 140¦E|2.0 Dynamic Force 170¦E|1.4 D-4D 90¦D|1.8 Hybrid 122¦H|2.0 Hybrid 196¦H"],"Corolla Cross":["","1.8 Hybrid 140¦H|2.0 Hybrid 197¦H"],"Corolla Verso":["",""],"FJ Cruiser":["",""],"Fortuner":["","2.7 VVT-i 166¦E|2.4 D-4D 150¦D|2.8 D-4D 177¦D"],"Hiace":["","2.7 VVT-i 151¦E|2.5 D-4D 102¦D|2.5 D-4D 144¦D|2.8 D-4D 177¦D"],"Highlander":["",""],"Hilux":["","2.7 VVT-i 166¦E|4.0 V6 235¦E|2.4 D-4D 150¦D|2.5 D-4D 144¦D|2.8 D-4D 204¦D|3.0 D-4D 171¦D"],"IQ":["",""],"Land Cruiser":["","4.0 V6 276¦E|4.6 V8 310¦E|4.2 diesel 131¦D|4.5 V8 D-4D 202¦D|3.3 V6 D-4D 309¦D"],"Land Cruiser Prado":["",""],"LiteAce":["",""],"Prius":["","1.8 Hybrid 122¦H"],"RAV4":["","2.0 VVT-i 152¦E|2.5 VVT-i 203¦E|2.2 D-4D 150¦D|2.5 Hybrid 218¦H"],"Revo":["",""],"Starlet":["",""],"Supra":["",""],"Tacoma":["",""],"Tercel":["",""],"Tundra":["",""],"Urban Cruiser":["",""],"Verso":["",""],"Yaris":["","1.0 VVT-i 72¦E|1.33 VVT-i 100¦E|1.5 Dual VVT-i 106¦E|1.4 D-4D 90¦D|1.5 Hybrid 116¦H|1.5 Hybrid 130¦H"],"Yaris Cross":["","1.5 Hybrid 116¦H"]},"Victory Auto":{"V1":["",""],"V2":["",""],"X1":["",""]},"Volkswagen":{"Amarok":["","2.0 TDI 140¦D|2.0 TDI 180¦D|3.0 V6 TDI 224¦D"],"Arteon":["Elegance|R-Line","1.5 TSI 150¦E|2.0 TSI 190¦E|2.0 TDI 150¦D|2.0 TDI 190¦D"],"Beetle":["",""],"Bora":["",""],"Caddy":["Conceptline|Trendline|Comfortline|Life|Style","1.2 TSI 105¦E|1.4 TSI 125¦E|1.6 TDI 75¦D|1.6 TDI 102¦D|2.0 TDI 102¦D|2.0 TDI 122¦D"],"Caravelle":["",""],"CC":["",""],"Coccinelle":["",""],"Crafter":["","2.0 TDI 102¦D|2.0 TDI 140¦D|2.0 TDI 177¦D"],"Eos":["",""],"Fox":["",""],"Golf":["","1.0 TSI 110¦E|1.2 TSI 105¦E|1.4 TSI 125¦E|1.4 TSI 150¦E|1.5 TSI 130¦E|1.5 TSI 150¦E|2.0 GTI 245¦E|1.6 TDI 90¦D|1.6 TDI 105¦D|1.6 TDI 115¦D|2.0 TDI 115¦D|2.0 TDI 150¦D|1.4 GTE 204¦H|e-Golf 35 kWh¦X"],"Golf 2":["",""],"Golf 3":["",""],"Golf 4":["",""],"Golf 5":["","1.4 FSI 90¦E|1.6 FSI 115¦E|2.0 GTI 200¦E|1.9 TDI 105¦D|2.0 TDI 140¦D"],"Golf 6":["Trendline|Comfortline|Highline|GTI","1.2 TSI 105¦E|1.4 TSI 122¦E|2.0 GTI 210¦E|1.6 TDI 105¦D|2.0 TDI 140¦D"],"Golf 7":["Trendline|Comfortline|Highline|R-Line|GTI|R","1.0 TSI 110¦E|1.2 TSI 105¦E|1.4 TSI 125¦E|1.4 TSI 150¦E|1.5 TSI 130¦E|1.5 TSI 150¦E|1.6 TDI 90¦D|1.6 TDI 105¦D|1.6 TDI 115¦D|2.0 TDI 115¦D|2.0 TDI 150¦D|1.4 GTE 204¦H|e-Golf 35 kWh¦X|2.0 TSI GTI 245¦E¦GTI|2.0 TSI R 300¦E¦R"],"Golf 8":["Life|Style|R-Line|GTI","1.0 TSI 110¦E|1.2 TSI 105¦E|1.4 TSI 125¦E|1.4 TSI 150¦E|1.5 TSI 130¦E|1.5 TSI 150¦E|1.6 TDI 90¦D|1.6 TDI 105¦D|1.6 TDI 115¦D|2.0 TDI 115¦D|2.0 TDI 150¦D|1.4 GTE 204¦H|e-Golf 35 kWh¦X|2.0 TSI GTI 245¦E¦GTI"],"Golf Plus":["",""],"ID.3":["","ID.3 58 kWh¦X|ID.3 77 kWh¦X"],"ID.4":["","ID.4 52 kWh¦X|ID.4 77 kWh¦X"],"ID.6":["",""],"Jetta":["Trendline|Comfortline|Highline","1.4 TSI 122¦E|1.6 MPI 105¦E|1.6 TDI 105¦D|2.0 TDI 140¦D"],"Lupo":["","1.0 50¦E|1.4 75¦E|1.4 TDI 75¦D"],"Multivan":["",""],"New Beetle":["",""],"Passat":["Trendline|Comfortline|Highline|Elegance|R-Line","1.4 TSI 150¦E|1.8 TSI 180¦E|2.0 TSI 220¦E|1.6 TDI 120¦D|2.0 TDI 150¦D|2.0 TDI 190¦D"],"Passat CC":["",""],"Phaeton":["",""],"Polo":["Trendline|Comfortline|Highline|Life|Style|R-Line|GTI","1.0 MPI 75¦E|1.0 TSI 95¦E|1.0 TSI 110¦E|1.2 TSI 90¦E|1.2 TSI 110¦E|1.4 16V 85¦E|1.4 TDI 80¦D|1.6 TDI 90¦D|1.6 TDI 95¦D"],"Scirocco":["",""],"Sharan":["",""],"T-Cross":["Life|Style|R-Line","1.0 TSI 95¦E|1.0 TSI 115¦E|1.6 TDI 95¦D"],"T-Roc":["Life|Style|R-Line","1.0 TSI 115¦E|1.5 TSI 150¦E|1.6 TDI 115¦D|2.0 TDI 150¦D"],"Taigo":["Life|Style|R-Line","1.0 TSI 95¦E|1.0 TSI 110¦E|1.5 TSI 150¦E"],"Tharu":["Basic|Life|XR",""],"Tiguan":["Trendline|Comfortline|Highline|Life|Elegance|R-Line","1.4 TSI 125¦E|1.4 TSI 150¦E|1.5 TSI 150¦E|2.0 TSI 180¦E|2.0 TDI 115¦D|2.0 TDI 150¦D|2.0 TDI 190¦D"],"Touareg":["","3.6 V6 280¦E|3.0 V6 TDI 245¦D|3.0 V6 TDI 286¦D|3.0 eHybrid 462¦H"],"Touran":["Trendline|Comfortline|Highline","1.4 TSI 140¦E|1.6 TDI 105¦D|2.0 TDI 140¦D"],"Transporter":["","2.0 TSI 150¦E|2.0 TDI 102¦D|2.0 TDI 140¦D|2.0 TDI 150¦D"],"Up":["","1.0 60¦E|1.0 75¦E"],"Vento":["",""]},"Volvo":{"850":["",""],"C30":["",""],"C40":["",""],"C70":["",""],"S40":["",""],"S60":["",""],"S80":["",""],"S90":["",""],"V40":["",""],"V50":["",""],"V60":["",""],"V70":["",""],"V90":["",""],"XC40":["",""],"XC60":["",""],"XC70":["",""],"XC90":["",""]},"Xiaomi":{"SU7":["",""]},"Zotye":{"Nomad":["",""],"SR7":["",""],"T200":["",""],"T300":["",""],"T500":["",""],"T600":["",""],"Z100":["",""],"Z300":["",""],"Z500":["",""]}};
+const GOF = {"Renault":"RN","Peugeot":"PSA","Citroën":"PSA","Dacia":"RN","Fiat":"FI","Volkswagen":"VAG","Seat":"VAG","Škoda":"VAG","Hyundai":"KH","Kia":"KH","Toyota":"JP","Chery":"CN","Geely":"CN","JAC":"CN","BAIC":"CN","DFSK":"CN","Dongfeng":"CN","Foton":"CN","BYD":"CN","MG":"CN","Haval":"CN","GWM (Great Wall)":"CN","Jetour":"CN","Omoda":"CN","Changan":"CN","FAW":"CN","JMC":"CN","Lifan":"CN","Brilliance":"CN","Exeed":"CN","Maxus":"CN","Zeekr":"CN","Abarth":"FI","Alpine":"RN","Bentley":"LX","Bugatti":"LX","Cupra":"VAG","Ferrari":"LX","Honda":"JP","Jeep":"","Lancia":"FI","Lexus":"JP","Maserati":"LX","Mercedes-Benz":"DE","Mini":"DE","Nissan":"JP","Opel":"FO","SsangYong (KGM)":"","Suzuki":"JP","Volvo":"","Skoda":"VAG","Great Wall":"CN","Bestune":"CN","Chana":"CN","DF Joyear":"CN","DFM":"CN","Emgrand":"CN","Haima":"CN","Hafei Motors":"CN","Kaiyi":"CN","Li Auto":"CN","Livan":"CN","Sokon":"CN","Victory Auto":"CN","Xiaomi":"CN"};
+const EL = {E: "Essence", D: "Diesel", H: "Hybride", X: "Électrique"};
 const GEARBOXES = ["Manuelle", "Automatique"];
+const ENERGIES = ["Essence", "Diesel", "Hybride", "Électrique"];
 const csv = t => t ? t.split(",") : [];
 const AZ = (a, b) => a.localeCompare(b, "fr", {numeric: true, sensitivity: "base"});
-const BRAND_LIST = Object.keys(BRANDS).sort(AZ);
-const modelsOf = b => BRANDS[b] ? csv(BRANDS[b][1]).sort(AZ) : [];
-function enginesOf(b, m, en) {
-  const o = MO[b + " " + m], p = o ? o.split("|") : null;
-  if (en === "Hybride") return csv(p ? p[2] : HYB);
-  if (en === "Électrique") return csv(p ? p[3] : ELE);
-  const k = en === "Diesel" ? 1 : 0;
-  if (p) return csv(p[k]);
-  const g = BRANDS[b] && GRP[BRANDS[b][0]], kk = k ? "d" : "e";
-  return csv((g && g[kk]) || GEN[kk]);
+const BRAND_LIST = Object.keys(CAT).sort(AZ);
+const modelsOf = b => CAT[b] ? Object.keys(CAT[b]).sort(AZ) : [];
+const finsOf = (b, m) => { const r = CAT[b] && CAT[b][m]; return r && r[0] ? r[0].split("|") : []; };
+function enginesOf(b, m, fin) {
+  const r = CAT[b] && CAT[b][m];
+  if (r && r[1]) return r[1].split("|").map(x => { const p = x.split("¦"); return {n: p[0], e: p[1] || "E", f: p[2] ? p[2].split(",") : null}; }).filter(x => !x.f || (fin && x.f.includes(fin)));
+  const g = GRP[GOF[b]] || GEN;
+  return csv(g.e).map(n => ({n, e: "E"})).concat(csv(g.d).map(n => ({n, e: "D"})));
 }
-const selHtml = (list, val, ph) => `<option value="">${esc(ph)}</option>` + list.map(o => `<option${o === val ? " selected" : ""}>${esc(o)}</option>`).join("") + `<option value="Autre"${val === "Autre" ? " selected" : ""}>Autre (saisir)</option>`;
-const pickOf = (list, val) => ({sel: !val ? "" : list.includes(val) ? val : "Autre", x: !val || list.includes(val) ? "" : val});
-function vfSync(changed) {
+const optHtml = (list, val, ph, other) => `<option value="">${esc(ph)}</option>` + list.map(o => `<option${o === val ? " selected" : ""}>${esc(o)}</option>`).join("") + `<option value="Autre"${val === "Autre" ? " selected" : ""}>${esc(other)}</option>`;
+const engHtml = (list, val) => `<option value="">Choisir la motorisation…</option>` + list.map(o => `<option value="${esc(o.n)}" data-e="${o.e}"${o.n === val ? " selected" : ""}>${esc(o.n)} · ${EL[o.e]}</option>`).join("") + `<option value="Autre"${val === "Autre" ? " selected" : ""}>+ Ajouter ma motorisation…</option>`;
+function vfSync(ch) {
   const q = n => $("#sheet-body [name=" + n + "]"); if (!q("marque")) return;
-  const b = q("marque").value, en = q("energie").value;
-  if (changed === "marque") {
-    q("modele").innerHTML = selHtml(b && b !== "Autre" ? modelsOf(b) : [], b === "Autre" ? "Autre" : "", "Choisir le modèle…");
-  }
-  if (changed === "marque" || changed === "modele" || changed === "energie") {
-    const m = q("modele").value; q("moteur").innerHTML = selHtml(enginesOf(b, m, en), "", "Choisir la motorisation…");
-  }
-  ["marque", "modele", "moteur"].forEach(n => { const w = $("#x-" + n); if (w) w.hidden = q(n).value !== "Autre"; });
+  const b = q("marque").value;
+  if (ch === "marque") q("modele").innerHTML = optHtml(b && b !== "Autre" ? modelsOf(b) : [], b === "Autre" ? "Autre" : "", "Choisir le modèle…", "+ Ajouter mon modèle…");
+  if (ch === "marque" || ch === "modele") q("finition").innerHTML = optHtml(finsOf(b, q("modele").value), "", "Choisir la finition…", "+ Ajouter ma finition…");
+  if (ch === "marque" || ch === "modele" || ch === "finition") q("moteur").innerHTML = engHtml(enginesOf(b, q("modele").value, q("finition").value), "");
+  ["marque", "modele", "finition", "moteur"].forEach(n => { const w = $("#x-" + n); if (w) w.hidden = q(n).value !== "Autre"; });
+  const mo = q("moteur"), opt = mo.options[mo.selectedIndex], other = mo.value === "Autre";
+  $("#x-energie").hidden = !other;
+  $("#x-gpl").hidden = !(other ? q("energie").value === "Essence" : opt && opt.dataset.e === "E");
 }
 function vehicleSheet(v) {
   const isNew = !v; v = v || {};
-  const pb = pickOf(BRAND_LIST, v.brand), pm = pickOf(modelsOf(v.brand), v.model), pe = pickOf(enginesOf(v.brand, v.model, v.fuel), v.engine);
-  const sel = (label, name, html, extra) => `<div class="field"><label for="f-${name}">${label}</label><select id="f-${name}" name="${name}" data-vf="1"${extra || ""}>${html}</select></div>`;
+  const pick = (list, val) => ({sel: !val ? "" : list.includes(val) ? val : "Autre", x: !val || list.includes(val) ? "" : val});
+  const pb = pick(BRAND_LIST, v.brand), pm = pick(modelsOf(v.brand), v.model), pf = pick(finsOf(v.brand, v.model), v.finition);
+  const engs = enginesOf(v.brand, v.model, v.finition), pe = pick(engs.map(e => e.n), v.engine), cur = engs.find(e => e.n === v.engine);
+  const petrol = pe.sel === "Autre" ? (v.fuel || "").startsWith("Essence") : !!cur && cur.e === "E";
+  const sel = (label, name, html) => `<div class="field"><label for="f-${name}">${label}</label><select id="f-${name}" name="${name}" data-vf="1">${html}</select></div>`;
   const xf = (n, label, val, show) => `<div id="x-${n}"${show ? "" : " hidden"}>${fld(label, n + "X", val, {attrs: 'maxlength="40"'})}</div>`;
+  const fuel0 = (v.fuel || "Essence").replace(" + GPL", "");
   openSheet(isNew ? "Nouveau véhicule" : "Modifier le véhicule", `<form>
-    <div class="two">${sel("Marque", "marque", selHtml(BRAND_LIST, pb.sel, "Choisir la marque…"))}${sel("Modèle", "modele", selHtml(modelsOf(v.brand), pm.sel, "Choisir le modèle…"))}</div>
+    <div class="two">${sel("Marque", "marque", optHtml(BRAND_LIST, pb.sel, "Choisir la marque…", "+ Ajouter ma marque…"))}${sel("Modèle", "modele", optHtml(modelsOf(v.brand), pm.sel, "Choisir le modèle…", "+ Ajouter mon modèle…"))}</div>
     ${xf("marque", "Marque (saisir)", pb.x, pb.sel === "Autre")}${xf("modele", "Modèle (saisir)", pm.x, pm.sel === "Autre")}
-    <div class="two">${sel("Énergie", "energie", `<option value="">Choisir…</option>` + ENERGIES.map(o => `<option${o === v.fuel ? " selected" : ""}>${o}</option>`).join(""))}${sel("Motorisation", "moteur", selHtml(enginesOf(v.brand, v.model, v.fuel), pe.sel, "Choisir la motorisation…"))}</div>
-    ${xf("moteur", "Motorisation (saisir)", pe.x, pe.sel === "Autre")}
+    ${sel("Finition", "finition", optHtml(finsOf(v.brand, v.model), pf.sel, "Choisir la finition…", "+ Ajouter ma finition…"))}${xf("finition", "Finition (saisir)", pf.x, pf.sel === "Autre")}
+    ${sel("Motorisation", "moteur", engHtml(engs, pe.sel))}${xf("moteur", "Motorisation (saisir)", pe.x, pe.sel === "Autre")}
+    <div id="x-energie"${pe.sel === "Autre" ? "" : " hidden"}>${fld("Énergie", "energie", fuel0, {type: "select", options: ENERGIES, attrs: 'data-vf="1"'})}</div>
+    <label id="x-gpl" class="small" style="display:flex;gap:8px;align-items:center;margin:2px 0 10px"${petrol ? "" : " hidden"}><input type="checkbox" name="gpl" value="1"${(v.fuel || "").includes("GPL") ? " checked" : ""}> Installation GPL</label>
     <div class="two">${fld("Boîte de vitesses", "gearbox", v.gearbox || "Manuelle", {type: "select", options: GEARBOXES})}${fld("Année", "year", v.year || "", {type: "number", attrs: 'min="1950" max="' + (new Date().getFullYear() + 1) + '" placeholder="2019"'})}</div>
     <div class="two">${fld("Kilométrage actuel", "odo", v.odo != null ? v.odo : "", {type: "number", attrs: 'min="0" step="1" required'})}${fld("Immatriculation", "plate", v.plate || "")}</div>
     <div class="two">${fld("Pression avant (bar)", "psiF", v.psiF || "2.2", {type: "number", attrs: 'step="0.1" min="0.5" max="6"'})}${fld("Pression arrière (bar)", "psiR", v.psiR || "2.2", {type: "number", attrs: 'step="0.1" min="0.5" max="6"'})}</div>
@@ -1153,13 +895,19 @@ function vehicleSheet(v) {
   f => {
     const odo = num(f.odo); if (odo == null || odo < 0) return "Indiquez le kilométrage actuel.";
     const R = (a, x) => (a === "Autre" ? (x || "").trim() : a);
-    const brand = R(f.marque, f.marqueX), model = R(f.modele, f.modeleX), engine = R(f.moteur, f.moteurX);
+    const brand = R(f.marque, f.marqueX), model = R(f.modele, f.modeleX), finition = R(f.finition, f.finitionX);
+    let engine = R(f.moteur, f.moteurX), fuel = v.fuel || "";
     if (!brand && !v.name) return "Choisissez la marque.";
     if (brand && !model) return "Choisissez le modèle.";
-    if (!f.energie) return "Choisissez l'énergie.";
-    const data = {name: brand ? brand + " " + model : v.name, brand, model, fuel: f.energie, engine, gearbox: f.gearbox, plate: f.plate.trim(), year: f.year, psiF: num(f.psiF) || 2.2, psiR: num(f.psiR) || 2.2};
+    if (!engine && (isNew || !v.fuel)) return "Choisissez la motorisation.";
+    if (engine) {
+      const hit = f.moteur === "Autre" ? null : enginesOf(f.marque, f.modele, f.finition).find(e => e.n === f.moteur);
+      const code = hit ? hit.e : ({"Diesel": "D", "Hybride": "H", "Électrique": "X"})[f.energie] || "E";
+      fuel = code === "E" && f.gpl ? "Essence + GPL" : EL[code];
+    } else engine = v.engine || "";
+    const data = {name: brand ? brand + " " + model : v.name, brand, model, finition, fuel, engine, gearbox: f.gearbox, plate: f.plate.trim(), year: f.year, psiF: num(f.psiF) || 2.2, psiR: num(f.psiR) || 2.2};
     if (isNew) {
-      const nv = Object.assign({id: uid(), plan: planFor(f.energie, engine, f.gearbox), odoLog: [], tires: null, lastSession: null}, data);
+      const nv = Object.assign({id: uid(), plan: planFor(fuel), odoLog: [], tires: null, lastSession: null}, data);
       setOdo(nv, odo, "départ"); state.vehicles.push(nv); state.activeId = nv.id;
     } else { Object.assign(v, data); if (odo !== v.odo) { if (odo < v.odo) return "Le kilométrage ne peut pas diminuer."; setOdo(v, odo); } }
   });
@@ -1568,7 +1316,7 @@ function invHtml(inv) {
   const v = inv.v, s = inv.svc;
   const rows = inv.lines.map(l => `<tr><td>${esc(l.n)}</td><td class="r">${esc(money(l.p))}</td></tr>`).join("");
   return `<div class="inv"><div class="inv-top"><div><b class="inv-title">Récapitulatif d'entretien</b><div class="inv-s">Réf. ${esc(inv.ref)}</div></div><div class="inv-s r">Établi le ${esc(fmtDate(inv.issued))}</div></div>
-    <div class="inv-cols"><div>${state.owner ? `<div class="inv-k">Propriétaire</div><b>${esc(ownerLabel())}</b><div style="height:8px"></div>` : ""}<div class="inv-k">Véhicule</div><b>${esc(v.name)}</b><div>${esc([v.plate, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).join(" · "))}</div></div>
+    <div class="inv-cols"><div>${state.owner ? `<div class="inv-k">Propriétaire</div><b>${esc(ownerLabel())}</b><div style="height:8px"></div>` : ""}<div class="inv-k">Véhicule</div><b>${esc(v.name)}</b><div>${esc([v.plate, v.finition, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).join(" · "))}</div></div>
     <div><div class="inv-k">Opération</div><b>${esc(s.type)}</b><div>${esc(fmtDate(s.date))}${s.km != null ? " · " + esc(fmtKm(s.km)) : ""}</div>${s.garage ? `<div>Réalisé chez ${esc(s.garage)}</div>` : ""}</div></div>
     <table><thead><tr><th>Désignation</th><th class="r">Montant</th></tr></thead><tbody>${rows || `<tr><td colspan="2">Aucun montant renseigné.</td></tr>`}</tbody>
     <tfoot><tr><td>Total</td><td class="r">${esc(money(inv.total))}</td></tr></tfoot></table>
@@ -1578,7 +1326,7 @@ function invHtml(inv) {
 function invText(inv) {
   const v = inv.v, s = inv.svc, T = pdfTxt;
   return [T("RÉCAPITULATIF D'ENTRETIEN"), "Réf. " + inv.ref + " · établi le " + T(fmtDate(inv.issued)), "",
-    (state.owner ? T("Propriétaire : " + ownerLabel()) + "\n" : "") + T("Véhicule : " + v.name + ([v.plate, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).length ? " (" + [v.plate, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).join(" · ") + ")" : "")),
+    (state.owner ? T("Propriétaire : " + ownerLabel()) + "\n" : "") + T("Véhicule : " + v.name + ([v.plate, v.finition, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).length ? " (" + [v.plate, v.finition, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).join(" · ") + ")" : "")),
     T("Opération : " + s.type + " · " + fmtDate(s.date) + (s.km != null ? " · " + fmtKm(s.km) : ""))].concat(s.garage ? [T("Réalisé chez : " + s.garage)] : [], [""])
     .concat(inv.lines.map(l => T(l.n + " : " + money(l.p))), ["", T("TOTAL : " + money(inv.total))], s.notes ? ["", T("Notes : " + s.notes)] : [], ["", "Signature client : ____________   Signature professionnel : ____________"]).join("\n");
 }
@@ -1610,7 +1358,7 @@ function buildPdf(inv) {
     doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(90, 105, 115); doc.text("PROPRIÉTAIRE", L, y);
     doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(20, 32, 42); doc.text(T(ownerLabel()), L, y + 6); y += 15;
   }
-  col(L, "Véhicule", v.name, [v.plate, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).join(" · "));
+  col(L, "Véhicule", v.name, [v.plate, v.finition, v.year, v.fuel, v.engine, v.gearbox].filter(Boolean).join(" · "));
   col(110, "Opération", s.type, fmtDate(s.date) + (s.km != null ? " · " + fmtKm(s.km) : ""));
   if (s.garage) { doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(60, 72, 80); doc.text(doc.splitTextToSize(T("Réalisé chez : " + s.garage), 170)[0], L, y + 19); y += 4; }
   y += 26;
